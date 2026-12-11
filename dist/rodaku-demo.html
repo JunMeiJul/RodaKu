@@ -1,0 +1,1237 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RodaKu (demo)</title>
+<meta name="claude:search" content="RodaKu is a vehicle logbook for cars and motorcycles: log fuel fill-ups, expenses, services and income, then see fuel efficiency in km per liter and upcoming service reminders. This is a demo with sample data kept only in the browser. Dark green phone-style app with a speedometer gauge, bar and line charts, and a floating plus button. Similar to fuel log and car expense tracker apps.">
+<meta name="description" content="Catat BBM, biaya, dan servis kendaraanmu. Pantau konsumsi dan pengingat servis.">
+<meta name="theme-color" content="#06231f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RodaKu">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{
+  --ink:#06231f; --glow:#0f766e; --lime:#c8f169; --canvas:#f2f6f5; --card:#fff; --text:#13201c; --muted:#4f5f58;
+  --accent:#0f766e; --accent-ink:#0a4a45; --accent-soft:#d9f0ec; --border:#dde3e0; --input:#6b7a74; --track:#e3ebe8;
+  --on-hero:#fff; --on-hero-muted:#e6f7f3; --accent-fg:#0f766e; --bar-soft:#a9ddd3; --bar-main:#0f766e; --page:#dfe7e4; color-scheme:light;
+  --amber:#e0a100; --red:#d92d20; --red-soft:#fde4e0; --red-ink:#a3200f; --amber-soft:#fdecc8; --amber-ink:#7a4f00;
+  --blue-soft:#dfe8ff; --blue-ink:#1d3fae; --violet-soft:#ece4ff; --violet-ink:#5b21b6;
+  --shadow:0 1px 2px rgba(6,35,31,.06),0 4px 14px rgba(6,35,31,.07);
+  --font:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; --wordmark:"Space Grotesk",Inter,system-ui,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--page);color:var(--text);font-family:var(--font);font-size:16px;line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent-fg);outline-offset:2px}
+#app{max-width:480px;min-height:100dvh;margin:0 auto;background:var(--canvas);position:relative;padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+#app.noTabs{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.tnum{font-variant-numeric:tabular-nums}
+/* hero */
+.hero{background:linear-gradient(155deg,var(--ink) 0%,var(--ink) 38%,var(--glow) 135%);color:var(--on-hero);padding:calc(18px + env(safe-area-inset-top)) 20px 20px;border-radius:0 0 32px 32px;box-shadow:0 8px 24px rgba(6,35,31,.25);display:flex;flex-direction:column;gap:8px}
+.hero .sub{font-size:13px;color:var(--on-hero-muted)}
+.hero .big{font-size:30px;line-height:36px;font-weight:700;letter-spacing:-.01em}
+.hero .amount{font-size:34px;line-height:42px;font-weight:700;text-align:center;letter-spacing:-.01em}
+.hero .center{text-align:center}
+.hero-row{display:flex;align-items:center;gap:10px}
+.hero-title{font-size:20px;font-weight:700;flex:1}
+.iconbox{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.12);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.topbar{display:flex;align-items:center;min-height:44px}
+.topbar .t{flex:1;text-align:center;font-weight:700;font-size:18px;margin-right:56px}
+.linkbtn{background:none;border:0;color:var(--on-hero);font-weight:600;font-size:15px;min-height:44px;min-width:44px;padding:0;display:inline-flex;align-items:center;gap:4px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:rgba(255,255,255,.14);color:var(--on-hero);font-weight:700;font-size:16px}
+.bellbtn{margin-left:auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.12);display:inline-flex;align-items:center;justify-content:center;position:relative;color:var(--on-hero)}
+.dot{position:absolute;right:10px;top:10px;width:10px;height:10px;border-radius:10px;background:#ffb703;border:2px solid #0b3a35}
+.lime{display:inline-block;font-size:12px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--lime);color:#13201c}
+.mini{background:rgba(255,255,255,.12);border-radius:16px;padding:8px 12px;display:flex;align-items:center;gap:10px}
+.mini small{display:block;font-size:12px;color:var(--on-hero-muted)}
+.mini b{font-size:15px}
+.gaugewrap{display:flex;align-items:center;gap:8px}
+.gaugewrap .side{flex:1;display:flex;flex-direction:column;gap:8px}
+/* layout */
+.body{padding:14px 16px 0;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:12px 14px}
+.card.flush{padding:0 14px}
+.sec{display:flex;align-items:center;min-height:44px}
+.sec h2{margin:0;font-size:15px;font-weight:700;flex:1}
+.sec a,.link{font-size:13px;font-weight:600;color:var(--accent-fg);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;background:none;border:0;padding:0}
+.muted{color:var(--muted)} .small{font-size:12px}
+/* rows */
+.row{display:flex;align-items:center;gap:12px;min-height:60px;border-bottom:1px solid var(--border);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;padding:0;color:inherit}
+.row:last-child{border-bottom:0}
+.row .grow{flex:1;min-width:0}
+.row .t{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .s{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .amt{font-weight:700;font-size:14px;white-space:nowrap}
+.blob{width:44px;height:44px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.blob.sm{width:36px;height:36px;border-radius:12px}
+.c-bbm{background:var(--accent-soft);color:var(--accent-ink)} .c-servis{background:var(--amber-soft);color:var(--amber-ink)}
+.c-biaya{background:var(--blue-soft);color:var(--blue-ink)} .c-pemasukan{background:var(--violet-soft);color:var(--violet-ink)}
+.c-red{background:var(--red-soft);color:var(--red-ink)}
+/* reminder card */
+.rem{display:flex;flex-direction:column;gap:8px;padding:10px 12px;width:100%;border:0;text-align:left;color:inherit;background:var(--card);border-radius:18px;box-shadow:var(--shadow)}
+.rem.big{padding:14px;gap:10px;border-radius:20px}
+.rem .top{display:flex;align-items:center;gap:10px}
+.badge{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.b-terlambat{background:var(--red-soft);color:var(--red-ink)} .b-segera{background:var(--amber-soft);color:var(--amber-ink)} .b-aman{background:var(--accent-soft);color:var(--accent-ink)}
+.bar{height:6px;border-radius:6px;background:var(--track);overflow:hidden} .rem.big .bar{height:8px}
+.bar i{display:block;height:100%;border-radius:6px}
+.f-terlambat{background:var(--red)} .f-segera{background:var(--amber)} .f-aman{background:var(--accent)}
+/* controls */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{flex:1 1 auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-weight:600;font-size:13px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.chips.three .chip{flex:1 1 30%}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--track)}
+.seg button{flex:1;min-height:44px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-weight:500;font-size:14px}
+.seg button.on{background:var(--accent);color:#fff;font-weight:700}
+.glabel{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 8px}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.field{display:flex;flex-direction:column;gap:4px;width:100%;min-width:0;font-size:13px;font-weight:600;color:var(--muted)}
+.field .box{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border:1.5px solid var(--input);border-radius:14px;background:var(--card)}
+.field .box:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.field .box.ro{background:var(--canvas);border-color:var(--border)}
+.field .box.err{border-color:var(--red-ink)}
+.field input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:17px;font-weight:700;color:var(--text);height:100%}
+.field .help{font-size:12px;font-weight:400}
+.field .error{font-size:12px;font-weight:600;color:var(--red-ink)}
+.two{display:flex;gap:12px} .two>*{flex:1;min-width:0}
+.switch{display:flex;align-items:center;min-height:48px;font-size:14px;font-weight:500;position:relative}
+.switch span.l{flex:1}
+.switch input{position:absolute;right:0;top:0;width:48px;height:100%;margin:0;opacity:0;cursor:pointer}
+.switch .tr{width:48px;height:28px;border-radius:28px;background:var(--input);position:relative;flex:none;transition:background .15s}
+.switch .tr::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:22px;background:#fff;transition:transform .15s}
+.switch input:checked+.tr{background:var(--accent)} .switch input:checked+.tr::after{transform:translateX(20px)}
+.switch input:focus-visible+.tr{outline:3px solid var(--accent);outline-offset:2px}
+.optgrid{display:flex;gap:12px}
+.opt{flex:1;position:relative;min-height:96px;border-radius:18px;border:2px solid var(--input);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15px;cursor:pointer}
+.opt.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.opt:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:2px}
+.opt .ck{position:absolute;right:8px;top:8px;width:22px;height:22px;border-radius:22px;background:var(--accent);display:flex;align-items:center;justify-content:center}
+.search{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border:1.5px solid var(--input);border-radius:14px;background:var(--card)}
+.search input{flex:1;border:0;outline:0;background:transparent;font-size:16px;min-width:0}
+.btn{width:100%;height:56px;border-radius:16px;border:0;background:linear-gradient(135deg,#0f766e,#0a4a45);color:#fff;font-weight:700;font-size:17px;box-shadow:0 10px 24px rgba(15,118,110,.35)}
+.btn:disabled{opacity:.6}
+.btn.sec2{background:var(--card);color:var(--accent-ink);border:2px solid var(--accent);box-shadow:none}
+.btn.danger{background:var(--red-ink);box-shadow:none}
+.addbtn{min-height:48px;border-radius:14px;border:2px dashed var(--accent);background:var(--accent-soft);color:var(--accent-ink);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;width:100%}
+.addbtn:disabled{opacity:.55;border-color:var(--input)}
+.footer{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(242,246,245,0),var(--canvas) 30%)}
+/* nav + fab */
+.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:flex;background:var(--card);box-shadow:0 -4px 16px rgba(6,35,31,.08);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.tabs a{flex:1;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted);text-decoration:none}
+.tabs a .p{width:56px;height:30px;border-radius:15px;display:flex;align-items:center;justify-content:center}
+.tabs a[aria-current=page]{font-weight:700;color:var(--accent-ink)} .tabs a[aria-current=page] .p{background:var(--accent-soft)}
+.fab{position:fixed;right:max(16px,calc(50% - 224px));bottom:calc(76px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:20px;border:0;background:linear-gradient(135deg,#0f766e,#0a4a45);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px rgba(15,118,110,.45);z-index:21;color:#fff}
+.scrim{position:fixed;inset:0;background:rgba(6,35,31,.78);z-index:30;display:flex;justify-content:center}
+.scrim.light{background:rgba(6,35,31,.5);align-items:flex-end}
+.menu{position:absolute;right:max(16px,calc(50% - 224px));bottom:calc(152px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:12px;z-index:31}
+.menu button{display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;min-height:56px}
+.menu .lab{background:var(--card);padding:12px 16px;border-radius:14px;font-weight:700;font-size:14px;color:var(--text);box-shadow:0 12px 32px rgba(6,35,31,.2)}
+.menu .ic{width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 32px rgba(6,35,31,.2)}
+.fab.close{z-index:32}
+/* sheet */
+.sheet{width:100%;max-width:480px;background:var(--card);border-radius:24px 24px 0 0;padding:8px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;max-height:86dvh;overflow:auto}
+.sheet .grab{width:40px;height:4px;border-radius:4px;background:var(--border);margin:4px auto 8px}
+.sheet h3{margin:0 0 4px;font-size:17px}
+.sheet .opt-row{display:flex;align-items:center;gap:12px;min-height:52px;width:100%;border:0;background:none;text-align:left;font-weight:600;font-size:15px;border-bottom:1px solid var(--border)}
+.sheet .opt-row:last-child{border-bottom:0}
+.sheet .opt-row.danger{color:var(--red-ink)}
+.kv{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+.kv span:first-child{color:var(--muted)} .kv span:last-child{font-weight:600;text-align:right}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));max-width:calc(100% - 32px);background:var(--ink);color:#fff;padding:12px 16px;border-radius:14px;font-size:14px;font-weight:600;z-index:60;box-shadow:0 12px 32px rgba(6,35,31,.3)}
+.toast.err{background:var(--red-ink)}
+.empty{text-align:center;padding:22px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted);font-size:14px}
+.empty .big{width:56px;height:56px;border-radius:18px;background:var(--accent-soft);color:var(--accent-ink);display:flex;align-items:center;justify-content:center}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;min-height:30px}
+.legend i{width:22px;height:22px;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff}
+.stack{height:14px;border-radius:14px;overflow:hidden;display:flex;margin:8px 0 6px;background:var(--track)}
+.login{min-height:100dvh;display:flex;flex-direction:column}
+.login .hero{padding-top:calc(48px + env(safe-area-inset-top));padding-bottom:36px;align-items:flex-start}
+.brand{display:flex;align-items:center;gap:12px}
+.brand b{font:700 32px var(--wordmark);letter-spacing:-.03em}
+.skel{height:80px;border-radius:20px;background:linear-gradient(90deg,#e8efed,#f6f9f8,#e8efed);background-size:200% 100%;animation:sk 1.2s infinite}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+[tabindex="-1"]:focus{outline:none}
+.amount input::placeholder{color:rgba(255,255,255,.5)}
+.field input[type=date]{font-size:15px;font-weight:600;min-width:0}
+
+/* Dark mode: follows the phone setting; add data-theme="light" or "dark" on <html> to force one. */
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --canvas:#0b1512; --card:#13211d; --text:#e8f1ee; --muted:#a8bdb6; --border:#26352f; --input:#8aa097; --track:#26352f; --page:#050c0a;
+  --accent-fg:#5eead4; --accent-soft:#12332e; --accent-ink:#9be8dc; --bar-soft:#2f6f66; --bar-main:#5eead4; color-scheme:dark;
+  --red-soft:#3a1713; --red-ink:#ffb4a8; --amber-soft:#3a2c0a; --amber-ink:#ffd37a; --blue-soft:#16224a; --blue-ink:#b4c6ff; --violet-soft:#2a1c4d; --violet-ink:#d6c2ff;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35);
+}}
+:root[data-theme="dark"]{
+  --canvas:#0b1512; --card:#13211d; --text:#e8f1ee; --muted:#a8bdb6; --border:#26352f; --input:#8aa097; --track:#26352f; --page:#050c0a;
+  --accent-fg:#5eead4; --accent-soft:#12332e; --accent-ink:#9be8dc; --bar-soft:#2f6f66; --bar-main:#5eead4; color-scheme:dark;
+  --red-soft:#3a1713; --red-ink:#ffb4a8; --amber-soft:#3a2c0a; --amber-ink:#ffd37a; --blue-soft:#16224a; --blue-ink:#b4c6ff; --violet-soft:#2a1c4d; --violet-ink:#d6c2ff;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.35);
+}
+.ct{fill:var(--text)} .cm{fill:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.btn.sec2{color:var(--accent-ink)}
+.tabs a[aria-current=page]{color:var(--accent-ink)}
+.chip.on{color:#fff}
+.field .box.ro{background:var(--canvas)}
+.footer{background:linear-gradient(180deg,transparent,var(--canvas) 30%)}
+
+.chip.plain{padding:0 12px}
+.chips.tight{gap:6px}.chips.tight .chip{padding:0 10px}
+
+.gcol{display:flex;flex-direction:column;align-items:center;gap:0;flex:none}
+.gcol .lime{margin-top:-4px}
+.mini{padding:6px 12px}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 6px 10px 12px;border-radius:20px;background:linear-gradient(135deg,var(--ink),var(--glow));color:#fff;box-shadow:var(--shadow)}
+.banner .bicon{width:44px;height:44px;border-radius:14px;background:rgba(255,255,255,.12);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.banner .grow{flex:1;min-width:0;display:flex;flex-direction:column}.banner b{font-size:14px}.banner .small{color:var(--on-hero-muted)}
+.banner .bbtn{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--lime);color:#13201c;font-weight:700;font-size:14px}
+.banner .bclose{width:44px;height:44px;border:0;background:transparent;color:#fff;display:inline-flex;align-items:center;justify-content:center;border-radius:12px}
+.step{display:flex;gap:12px;padding:6px 0;font-size:14px;line-height:20px}.step b{width:20px;flex:none;color:var(--accent-fg)}
+.sheet h4{margin:10px 0 2px;font-size:14px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" aria-live="polite"></div>
+<script>
+window.RK_CONFIG = { mode: 'demo' };
+</script>
+<script>
+/* RodaKu core logic: pure functions (no DOM, no network). Tested in tests/lib.test.js */
+(function (root) {
+  'use strict';
+  const RK = (root.RK = root.RK || {});
+  const MONTHS = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+  // ---------- numbers ----------
+  const nf = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+  const fmtInt = (n) => nf.format(Math.round(Number(n) || 0));
+  const fmtDec = (n, d = 1) => {
+    const v = Number(n) || 0;
+    return new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: d }).format(v);
+  };
+  const fmtFix = (n, d = 1) => new Intl.NumberFormat('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }).format(Number(n) || 0);
+  const fmtRp = (n) => 'Rp ' + fmtInt(n);
+  function fmtRpShort(n) {
+    const v = Math.abs(Number(n) || 0), sign = n < 0 ? '-' : '';
+    if (v >= 1e6) return sign + 'Rp ' + fmtDec(v / 1e6, 2) + ' jt';
+    if (v >= 1e3) return sign + 'Rp ' + fmtInt(v / 1e3) + ' rb';
+    return sign + 'Rp ' + fmtInt(v);
+  }
+  const parseNum = (s) => {
+    const d = String(s == null ? '' : s).replace(/[^\d]/g, '');
+    return d ? Number(d) : 0;
+  };
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const litersFor = (total, price) => (price > 0 && total > 0 ? Math.round((total / price) * 1000) / 1000 : 0);
+
+  // ---------- dates (ISO yyyy-mm-dd, local) ----------
+  const pad = (n) => String(n).padStart(2, '0');
+  const toISO = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  const today = () => toISO(new Date());
+  const parseISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const diffDays = (a, b) => Math.round((parseISO(a) - parseISO(b)) / 864e5); // a - b
+  function addMonths(iso, m) {
+    const d = parseISO(iso), day = d.getDate();
+    d.setDate(1); d.setMonth(d.getMonth() + m);
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, last));
+    return toISO(d);
+  }
+  const fmtDate = (iso) => { const d = parseISO(iso); return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); };
+  const fmtDateShort = (iso) => { const d = parseISO(iso); return d.getDate() + ' ' + MONTHS[d.getMonth()]; };
+  const monthStart = (iso) => iso.slice(0, 8) + '01';
+
+  // ---------- vehicle helpers ----------
+  const activeVehicles = (vs) => vs.filter((v) => !v.archived);
+  function currentOdometer(vehicle, data) {
+    let m = Number(vehicle.odometer_start) || 0;
+    for (const t of ['refuellings', 'services', 'expenses', 'incomes']) {
+      for (const r of data[t] || []) if (r.vehicle_id === vehicle.id && r.odometer != null) m = Math.max(m, Number(r.odometer));
+    }
+    return m;
+  }
+  // Odometer must fit between neighbouring records (by date) of the same vehicle.
+  function odometerBounds(vehicle, data, dateISO, ignore) {
+    let lo = Number(vehicle.odometer_start) || 0, hi = Infinity;
+    for (const t of ['refuellings', 'services', 'expenses', 'incomes']) {
+      for (const r of data[t] || []) {
+        if (r.vehicle_id !== vehicle.id || r.odometer == null || (ignore && r.id === ignore)) continue;
+        if (r.occurred_on <= dateISO) lo = Math.max(lo, Number(r.odometer));
+        else hi = Math.min(hi, Number(r.odometer));
+      }
+    }
+    return { lo, hi };
+  }
+  function checkOdometer(vehicle, data, dateISO, odo, required) {
+    if (odo == null || odo === 0) return required ? 'Isi odometer.' : null;
+    const { lo, hi } = odometerBounds(vehicle, data, dateISO);
+    if (odo < lo) return 'Odometer harus ' + fmtInt(lo) + ' km atau lebih (catatan sebelumnya).';
+    if (odo > hi) return 'Odometer tidak boleh lebih dari ' + fmtInt(hi) + ' km (ada catatan setelah tanggal ini).';
+    return null;
+  }
+
+  // ---------- fuel consumption ----------
+  // Between two full-tank fill-ups, litres = fills after the first one up to and including the second.
+  function consumptionSegments(fills) {
+    const f = fills.slice().sort((a, b) => (a.odometer - b.odometer) || (a.occurred_on < b.occurred_on ? -1 : 1));
+    const out = []; let base = null, acc = 0;
+    for (const x of f) {
+      if (!base) { if (x.full_tank) { base = x; acc = 0; } continue; }
+      if (x.missed_previous) { base = x.full_tank ? x : null; acc = 0; continue; }
+      acc += Number(x.liters);
+      if (x.full_tank) {
+        const km = Number(x.odometer) - Number(base.odometer);
+        if (km > 0 && acc > 0) out.push({ id: x.id, date: x.occurred_on, odometer: Number(x.odometer), km, liters: acc, kmpl: km / acc });
+        base = x; acc = 0;
+      }
+    }
+    return out;
+  }
+  function avgKmpl(segs) {
+    const km = segs.reduce((s, x) => s + x.km, 0), l = segs.reduce((s, x) => s + x.liters, 0);
+    return l > 0 ? km / l : null;
+  }
+
+  // ---------- money totals ----------
+  const inRange = (d, from, to) => d >= from && d <= to;
+  function totalsFor(data, vid, from, to) {
+    const sum = (rows, k) => rows.filter((r) => r.vehicle_id === vid && inRange(r.occurred_on, from, to)).reduce((s, r) => s + Number(r[k]), 0);
+    const fuel = sum(data.refuellings || [], 'total'), service = sum(data.services || [], 'cost');
+    const other = sum(data.expenses || [], 'amount'), income = sum(data.incomes || [], 'amount');
+    return { fuel, service, other, income, expense: fuel + service + other };
+  }
+  function periodRange(period, todayISO, custom) {
+    const t = todayISO || today();
+    if (period === 'bulan') return { from: monthStart(t), to: t };
+    if (period === 'enam') return { from: addMonths(monthStart(t), -5), to: t };
+    if (period === 'tahun') return { from: t.slice(0, 4) + '-01-01', to: t };
+    const c = custom || { from: monthStart(t), to: t };
+    return { from: c.from, to: c.to };
+  }
+  function previousRange(r) {
+    const len = diffDays(r.to, r.from) + 1;
+    const to = toISO(new Date(parseISO(r.from).getTime() - 864e5));
+    const from = toISO(new Date(parseISO(to).getTime() - (len - 1) * 864e5));
+    return { from, to };
+  }
+  function costPerKm(vehicle, data, todayISO) {
+    const t = todayISO || today(), from = toISO(new Date(parseISO(t).getTime() - 30 * 864e5));
+    const spend = totalsFor(data, vehicle.id, from, t).expense;
+    const cur = currentOdometer(vehicle, data);
+    let base = Number(vehicle.odometer_start) || 0;
+    for (const tb of ['refuellings', 'services', 'expenses', 'incomes'])
+      for (const r of data[tb] || []) if (r.vehicle_id === vehicle.id && r.odometer != null && r.occurred_on < from) base = Math.max(base, Number(r.odometer));
+    const km = cur - base;
+    return km > 0 && spend > 0 ? spend / km : null;
+  }
+
+  // ---------- reminders ----------
+  function reminderState(r, curOdo, todayISO) {
+    const t = todayISO || today();
+    const hasKm = r.due_odometer != null && r.trigger !== 'tanggal';
+    const hasDate = r.due_on != null && r.trigger !== 'jarak';
+    const kmLeft = hasKm ? Number(r.due_odometer) - curOdo : null;
+    const daysLeft = hasDate ? diffDays(r.due_on, t) : null;
+    const overdue = (kmLeft != null && kmLeft <= 0) || (daysLeft != null && daysLeft < 0);
+    const soon = !overdue && ((kmLeft != null && kmLeft <= Number(r.remind_before_km)) || (daysLeft != null && daysLeft <= Number(r.remind_before_days)));
+    const status = overdue ? 'terlambat' : soon ? 'segera' : 'aman';
+    let label = 'Aman';
+    if (overdue) label = daysLeft != null && daysLeft < 0 ? 'Terlambat ' + Math.abs(daysLeft) + ' hari' : 'Terlambat ' + fmtInt(Math.abs(kmLeft)) + ' km';
+    else if (soon) label = kmLeft != null && kmLeft <= Number(r.remind_before_km) ? fmtInt(kmLeft) + ' km lagi' : daysLeft + ' hari lagi';
+    let pk = 0, pd = 0;
+    if (kmLeft != null) pk = clamp(100 * (1 - kmLeft / (Number(r.repeat_km) || 5000)), 0, 100);
+    if (daysLeft != null) pd = clamp(100 * (1 - daysLeft / ((r.repeat_months ? r.repeat_months * 30 : 365))), 0, 100);
+    const progress = overdue ? 100 : Math.max(pk, pd);
+    const parts = [];
+    if (r.due_odometer != null && r.trigger !== 'tanggal') parts.push('Target ' + fmtInt(r.due_odometer) + ' km');
+    if (r.due_on != null && r.trigger !== 'jarak') parts.push((parts.length ? '' : 'Jatuh tempo ') + fmtDate(r.due_on));
+    const detail = parts.join(' atau ');
+    const rank = { terlambat: 0, segera: 1, aman: 2 }[status];
+    const order = rank * 1e9 + Math.max(0, Math.min(kmLeft == null ? 1e8 : kmLeft, daysLeft == null ? 1e8 : daysLeft * 50));
+    return { status, label, progress, detail, kmLeft, daysLeft, order };
+  }
+  function nextReminder(r, curOdo, todayISO) {
+    const t = todayISO || today();
+    const n = { ...r, id: undefined, done_at: null, created_at: undefined };
+    if (r.repeat_km && r.due_odometer != null) n.due_odometer = Math.max(Number(r.due_odometer), curOdo) + Number(r.repeat_km);
+    if (r.repeat_months && r.due_on) { let d = r.due_on; do { d = addMonths(d, Number(r.repeat_months)); } while (d <= t); n.due_on = d; }
+    return n;
+  }
+
+  // ---------- transactions list ----------
+  const BIAYA = { tol: 'Tol', parkir: 'Parkir', pajak: 'Pajak', asuransi: 'Asuransi', denda: 'Denda', lainnya: 'Lainnya' };
+  const PEMASUKAN = { ongkos: 'Ongkos', sewa: 'Sewa', kirim: 'Kirim barang', lainnya: 'Lainnya' };
+  function transactions(data, vid) {
+    const L = [];
+    for (const r of data.refuellings || []) if (r.vehicle_id === vid) L.push({ type: 'bbm', table: 'refuellings', id: r.id, date: r.occurred_on, created: r.created_at, odometer: r.odometer,
+      title: 'Isi BBM ' + r.fuel_type + ' ' + fmtDec(r.liters, 1) + ' L', sub: [r.note, r.full_tank ? 'tangki penuh' : 'isi sebagian'].filter(Boolean).join(' · '), amount: -r.total, raw: r });
+    for (const r of data.services || []) if (r.vehicle_id === vid) L.push({ type: 'servis', table: 'services', id: r.id, date: r.occurred_on, created: r.created_at, odometer: r.odometer,
+      title: 'Servis: ' + r.kind, sub: r.note || '', amount: -r.cost, raw: r });
+    for (const r of data.expenses || []) if (r.vehicle_id === vid) L.push({ type: 'biaya', table: 'expenses', id: r.id, date: r.occurred_on, created: r.created_at, odometer: r.odometer,
+      title: BIAYA[r.kind] || r.kind, sub: r.note || '', amount: -r.amount, raw: r });
+    for (const r of data.incomes || []) if (r.vehicle_id === vid) L.push({ type: 'pemasukan', table: 'incomes', id: r.id, date: r.occurred_on, created: r.created_at, odometer: r.odometer,
+      title: 'Pemasukan: ' + (PEMASUKAN[r.kind] || r.kind).toLowerCase(), sub: r.note || '', amount: r.amount, raw: r });
+    return L.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : (a.created || '') < (b.created || '') ? 1 : -1));
+  }
+  const signedRp = (n) => (n < 0 ? '−' : '+') + fmtRpShort(Math.abs(n));
+
+  Object.assign(RK, { MONTHS, fmtInt, fmtDec, fmtFix, fmtRp, fmtRpShort, parseNum, clamp, litersFor, pad, toISO, today, parseISO, diffDays, addMonths, fmtDate,
+    fmtDateShort, monthStart, activeVehicles, currentOdometer, odometerBounds, checkOdometer, consumptionSegments, avgKmpl, totalsFor, periodRange,
+    previousRange, costPerKm, reminderState, nextReminder, BIAYA, PEMASUKAN, transactions, signedRp });
+  if (typeof module !== 'undefined' && module.exports) module.exports = RK;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Data layer. Two adapters with the same interface: Supabase (real) and Demo (in-browser sample data). */
+(function (root) {
+  'use strict';
+  const RK = (root.RK = root.RK || {});
+  const L = RK;
+  const TABLES = { vehicles: 'rk_vehicles', prices: 'rk_fuel_prices', refuellings: 'rk_refuellings', expenses: 'rk_expenses',
+    services: 'rk_services', incomes: 'rk_incomes', reminders: 'rk_reminders' };
+  const DEFAULT_PRICES = { 'Pertalite': 10000, 'Pertamax': 15000, 'Pertamax Turbo': 19500, 'Solar': 6800 };
+  const uid = () => (root.crypto && root.crypto.randomUUID ? root.crypto.randomUUID() : 'id-' + Math.random().toString(16).slice(2) + Date.now());
+
+  function friendly(e) {
+    const m = String((e && e.message) || e || 'Terjadi kesalahan.');
+    if (/Invalid login credentials/i.test(m)) return 'Email atau kata sandi salah.';
+    if (/Email not confirmed/i.test(m)) return 'Email belum dikonfirmasi. Cek kotak masuk email kamu.';
+    if (/already registered/i.test(m)) return 'Email ini sudah terdaftar. Coba masuk.';
+    if (/Password should be at least/i.test(m)) return 'Kata sandi minimal 6 karakter.';
+    if (/rate limit/i.test(m)) return 'Terlalu sering mencoba. Tunggu sebentar lalu ulangi.';
+    if (e && (e.code === '23505' || /duplicate key|unique/i.test(m))) return 'Plat nomor ini sudah dipakai kendaraan lain.';
+    if (/Batas 5 kendaraan/.test(m)) return 'Batas 5 kendaraan aktif tercapai. Arsipkan satu kendaraan dulu.';
+    if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Tidak bisa terhubung ke server. Periksa koneksi internet.';
+    return m;
+  }
+  const fail = (e) => { const err = new Error(friendly(e)); err.original = e; throw err; };
+
+  // ---------------- Supabase ----------------
+  function supabaseAdapter(cfg) {
+    if (!root.supabase || !root.supabase.createClient) throw new Error('Library Supabase tidak termuat.');
+    const sb = root.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
+    let user = null;
+    // Always resolve the id from the live session (never rely on a cached value).
+    async function userId() {
+      if (user && user.id) return user.id;
+      const { data } = await sb.auth.getSession(); user = data.session ? data.session.user : null;
+      if (!user) throw new Error('Sesi berakhir. Silakan masuk lagi.');
+      return user.id;
+    }
+    return {
+      mode: 'supabase',
+      async session() {
+        const { data } = await sb.auth.getSession();
+        user = data.session ? data.session.user : null;
+        return user ? { id: user.id, email: user.email } : null;
+      },
+      async signIn(email, password) {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) fail(error);
+        user = data.user;
+      },
+      async signUp(email, password) {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) fail(error);
+        user = data.session ? data.user : null;
+        return { needsConfirm: !data.session };
+      },
+      async signOut() { await sb.auth.signOut(); user = null; },
+      // Auth events (PASSWORD_RECOVERY, SIGNED_OUT, ...). Returns an unsubscribe function.
+      onAuth(cb) { const { data } = sb.auth.onAuthStateChange((event, session) => cb(event, session)); return () => data.subscription.unsubscribe(); },
+      async resetPassword(email) {
+        const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: root.location.origin + root.location.pathname });
+        if (error) fail(error);
+      },
+      async updatePassword(password) { const { error } = await sb.auth.updateUser({ password }); if (error) fail(error); },
+      // Live sync: the server pushes every INSERT/UPDATE/DELETE on our tables (Row Level Security still applies).
+      subscribe(handler, onStatus) {
+        let ch = sb.channel('rk-live-' + Math.random().toString(36).slice(2));
+        for (const [key, table] of Object.entries(TABLES)) ch = ch.on('postgres_changes', { event: '*', schema: 'public', table }, (p) => handler({ key, type: p.eventType, row: p.new, old: p.old }));
+        ch.subscribe((status) => { if (onStatus) onStatus(status); });
+        return () => { sb.removeChannel(ch); };
+      },
+      async loadAll() {
+        const out = {};
+        await Promise.all(Object.entries(TABLES).map(async ([k, t]) => {
+          let rows = [], from = 0;
+          const orderBy = k === 'prices' ? 'fuel_type' : 'created_at'; // rk_fuel_prices has no created_at column
+          for (;;) { // page through (server returns at most 1000 rows per request)
+            const { data, error } = await sb.from(t).select('*').order(orderBy, { ascending: true }).range(from, from + 999);
+            if (error) fail(error);
+            rows = rows.concat(data); if (data.length < 1000) break; from += 1000;
+          }
+          out[k] = rows;
+        }));
+        if (!out.prices.length) { await this.seedPrices(); const { data, error } = await sb.from(TABLES.prices).select('*'); if (error) fail(error); out.prices = data || []; }
+        return out;
+      },
+      async seedPrices() {
+        const id = await userId();
+        const rows = Object.entries(DEFAULT_PRICES).map(([fuel_type, price]) => ({ user_id: id, fuel_type, price }));
+        const { error } = await sb.from(TABLES.prices).upsert(rows, { onConflict: 'user_id,fuel_type', ignoreDuplicates: true });
+        if (error) fail(error);
+      },
+      async insert(k, row) { const { data, error } = await sb.from(TABLES[k]).insert(row).select().single(); if (error) fail(error); return data; },
+      async update(k, id, patch) { const { data, error } = await sb.from(TABLES[k]).update(patch).eq('id', id).select().single(); if (error) fail(error); return data; },
+      async remove(k, id) { const { error } = await sb.from(TABLES[k]).delete().eq('id', id); if (error) fail(error); },
+      async setPrice(fuel_type, price) {
+        const id = await userId();
+        const { data, error } = await sb.from(TABLES.prices).upsert({ user_id: id, fuel_type, price, updated_at: new Date().toISOString() }, { onConflict: 'user_id,fuel_type' }).select().single();
+        if (error) fail(error); return data;
+      }
+    };
+  }
+
+  // ---------------- Demo (sample data in this browser) ----------------
+  function demoSeed() {
+    const T = L.today(), day = (n) => L.toISO(new Date(L.parseISO(T).getTime() + n * 864e5));
+    const mk = (extra) => ({ id: uid(), user_id: 'demo', created_at: new Date().toISOString(), ...extra });
+    const av = mk({ kind: 'mobil', name: 'Avanza 2019', plate: 'B 1234 ABC', odometer_start: 80000, tax_due_on: day(-3), archived: false });
+    const vr = mk({ kind: 'motor', name: 'Honda Vario 125', plate: 'B 3456 XYZ', odometer_start: 18250, tax_due_on: null, archived: false });
+    const br = mk({ kind: 'mobil', name: 'Brio', plate: 'B 7788 QRS', odometer_start: 41900, tax_due_on: null, archived: false });
+    // Seven full-tank fills, 12 days apart; the last one is 5 days ago and ends at 84.210 km.
+    const Ls = [30.5, 31.2, 32.0, 29.8, 31.0, 28.9, 32.4], Ks = [11.0, 11.2, 11.6, 10.9, 11.5, 11.8, 12.0];
+    const kms = Ls.map((l, i) => Math.round(l * Ks[i]));
+    let odo = 84210 - kms.reduce((a, b) => a + b, 0); const fills = [];
+    fills.push(mk({ vehicle_id: av.id, occurred_on: day(-5 - 12 * Ls.length), odometer: odo, fuel_type: 'Pertamax', liters: 30, price_per_liter: 15000, total: 450000, full_tank: true, missed_previous: false, note: null }));
+    Ls.forEach((l, i) => { odo += kms[i]; fills.push(mk({ vehicle_id: av.id, occurred_on: day(-5 - 12 * (Ls.length - 1 - i)), odometer: odo, fuel_type: 'Pertamax', liters: l, price_per_liter: 15000, total: Math.round(l * 15000), full_tank: true, missed_previous: false, note: i === Ls.length - 1 ? 'SPBU Pertamina Margonda' : null })); });
+    const services = [mk({ vehicle_id: av.id, occurred_on: day(-100), kind: 'Ganti oli', cost: 480000, odometer: 80010, note: 'Bengkel Auto Jaya' }),
+      mk({ vehicle_id: av.id, occurred_on: day(-16), kind: 'Rem', cost: 650000, odometer: 83500, note: 'Kampas depan' })];
+    const expenses = [mk({ vehicle_id: av.id, occurred_on: day(-7), kind: 'tol', amount: 24000, odometer: 83842, note: 'Jagorawi' }),
+      mk({ vehicle_id: av.id, occurred_on: day(-25), kind: 'parkir', amount: 15000, odometer: null, note: 'Mal' }),
+      mk({ vehicle_id: av.id, occurred_on: day(-32), kind: 'pajak', amount: 1100000, odometer: null, note: 'Pajak tahunan' })];
+    const incomes = [mk({ vehicle_id: av.id, occurred_on: day(-5), kind: 'ongkos', amount: 350000, odometer: null, note: 'Antar penumpang' })];
+    const rem = (e) => mk({ done_at: null, due_odometer: null, due_on: null, repeat_km: null, repeat_months: null, remind_before_km: 500, remind_before_days: 14, kind: 'lainnya', ...e });
+    const reminders = [
+      rem({ vehicle_id: av.id, title: 'Pajak tahunan', kind: 'Pajak', trigger: 'tanggal', due_on: day(-3), repeat_months: 12 }),
+      rem({ vehicle_id: av.id, title: 'Ganti oli mesin', kind: 'Ganti oli', trigger: 'jarak', due_odometer: 84660, repeat_km: 5000 }),
+      rem({ vehicle_id: av.id, title: 'Rotasi ban', kind: 'Ban', trigger: 'keduanya', due_odometer: 90000, due_on: day(205), repeat_km: 10000 })];
+    const prices = Object.entries(DEFAULT_PRICES).map(([fuel_type, price]) => ({ user_id: 'demo', fuel_type, price, updated_at: new Date().toISOString() }));
+    return { vehicles: [av, vr, br], prices, refuellings: fills, expenses, services, incomes, reminders };
+  }
+
+  function demoAdapter() {
+    const KEY = 'rk_demo_v1';
+    let db = null;
+    const save = () => { try { root.localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { /* storage may be unavailable */ } };
+    const load = () => { try { const s = root.localStorage.getItem(KEY); if (s) return JSON.parse(s); } catch (e) { /* ignore */ } return null; };
+    db = load() || demoSeed(); save();
+    const err = (m) => { throw new Error(m); };
+    return {
+      mode: 'demo',
+      async session() { return { id: 'demo', email: 'demo@rodaku.app' }; },
+      async signIn() {}, async signUp() { return { needsConfirm: false }; },
+      async signOut() { db = demoSeed(); save(); },
+      onAuth() { return () => {}; },
+      async resetPassword() {}, async updatePassword() {},
+      // Demo "live sync": another tab of this browser changed the sample data.
+      subscribe(handler, onStatus) {
+        const on = (e) => { if (e.key !== KEY) return; const fresh = load(); if (fresh) { db = fresh; handler({ type: 'reload' }); } };
+        root.addEventListener('storage', on); if (onStatus) onStatus('SUBSCRIBED');
+        return () => root.removeEventListener('storage', on);
+      },
+      async loadAll() { return JSON.parse(JSON.stringify(db)); },
+      async insert(k, row) {
+        const r = { id: uid(), user_id: 'demo', created_at: new Date().toISOString(), ...row };
+        if (k === 'vehicles') {
+          if (!r.archived && db.vehicles.filter((v) => !v.archived).length >= 5) err('Batas 5 kendaraan aktif tercapai. Arsipkan satu kendaraan dulu.');
+          if (r.plate && db.vehicles.some((v) => v.plate && v.plate.trim().toUpperCase() === r.plate.trim().toUpperCase())) err('Plat nomor ini sudah dipakai kendaraan lain.');
+        } else if (k !== 'prices' && !db.vehicles.some((v) => v.id === r.vehicle_id)) err('Kendaraan tidak ditemukan.');
+        db[k].push(r); save(); return JSON.parse(JSON.stringify(r));
+      },
+      async update(k, id, patch) {
+        const r = db[k].find((x) => x.id === id); if (!r) err('Data tidak ditemukan.');
+        if (k === 'vehicles' && patch.archived === false && r.archived && db.vehicles.filter((v) => !v.archived).length >= 5) err('Batas 5 kendaraan aktif tercapai. Arsipkan satu kendaraan dulu.');
+        Object.assign(r, patch); save(); return JSON.parse(JSON.stringify(r));
+      },
+      async remove(k, id) {
+        db[k] = db[k].filter((x) => x.id !== id);
+        if (k === 'vehicles') for (const t of ['refuellings', 'expenses', 'services', 'incomes', 'reminders']) db[t] = db[t].filter((x) => x.vehicle_id !== id);
+        save();
+      },
+      async setPrice(fuel_type, price) {
+        let r = db.prices.find((p) => p.fuel_type === fuel_type);
+        if (r) { r.price = price; r.updated_at = new Date().toISOString(); } else { r = { user_id: 'demo', fuel_type, price, updated_at: new Date().toISOString() }; db.prices.push(r); }
+        save(); return r;
+      }
+    };
+  }
+
+  RK.DEFAULT_PRICES = DEFAULT_PRICES;
+  RK.friendlyError = friendly;
+  RK.makeData = (cfg) => (cfg.mode === 'demo' ? demoAdapter() : supabaseAdapter(cfg));
+  RK.demoSeed = demoSeed;
+  if (typeof module !== 'undefined' && module.exports) module.exports = RK;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Views: functions that take the app state and return HTML strings. No side effects. */
+(function (root) {
+  'use strict';
+  const RK = (root.RK = root.RK || {});
+  const { fmtInt, fmtDec, fmtRp, fmtRpShort, fmtDate, fmtDateShort } = RK;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const P = {
+    home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',
+    chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    sliders: '<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+    fuel: '<path d="M5 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M4 20h12M15 9h2a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9l-3-3M7 8h6"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>',
+    coin: '<circle cx="12" cy="12" r="9"/><text x="12" y="15.4" text-anchor="middle" font-size="9.5" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor" stroke="none">Rp</text>',
+    car: '<path d="M4 16v-3l2-5a2 2 0 0 1 1.9-1.3h8.2A2 2 0 0 1 18 8l2 5v3M3 16h18M7 16v3M17 16v3"/><circle cx="7.5" cy="13" r="1"/><circle cx="16.5" cy="13" r="1"/>',
+    bike: '<circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5L9 9h5l4.5 7.5M14 9l-1.5-3H10M12.5 16.5H9"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>', gauge: '<path d="M3.5 17a9 9 0 1 1 17 0"/><path d="M12 16l4-5"/>',
+    pin: '<path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>', pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    chev: '<path d="M6 9l6 6 6-6"/>', chevr: '<path d="M9 6l6 6-6 6"/>', back: '<path d="M15 6l-6 6 6 6"/>', check: '<path d="M5 12l5 5L20 7"/>',
+    plate: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h10M7 14h5"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h0"/>',
+    park: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
+    install: '<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', done: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',
+    archive: '<rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10h14V9M10 13h4"/>', out: '<path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/>'
+  };
+  const ic = (n, s = 22, sw = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
+  const mark = (s, main, acc) => `<svg width="${s}" height="${s}" viewBox="0 0 96 96" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M33.5 22V76" stroke="${main}" stroke-width="9"/><circle cx="51" cy="39" r="17.5" stroke="${main}" stroke-width="9"/><circle cx="51" cy="39" r="4.2" fill="${acc}" stroke="none"/><path d="M51 57L72 77" stroke="${acc}" stroke-width="9"/></svg>`;
+  const blob = (type, icon, sm) => `<span class="blob ${sm ? 'sm ' : ''}c-${type}">${ic(icon, sm ? 18 : 22)}</span>`;
+  const TYPEICON = { bbm: 'fuel', servis: 'wrench', biaya: 'receipt', pemasukan: 'coin' };
+
+  // ---------- helpers on state ----------
+  const vehicle = (S) => { const a = RK.activeVehicles(S.data.vehicles); return a.find((v) => v.id === S.vehicleId) || a[0] || null; };
+  const vIcon = (v) => (v.kind === 'motor' ? 'bike' : 'car');
+  const remList = (S, v) => S.data.reminders.filter((r) => r.vehicle_id === v.id && !r.done_at)
+    .map((r) => ({ r, st: RK.reminderState(r, RK.currentOdometer(v, S.data), RK.today()) })).sort((a, b) => a.st.order - b.st.order);
+  const tabs = (a) => `<nav class="tabs" aria-label="Menu utama">${[['beranda', 'Beranda', 'home'], ['pengingat', 'Pengingat', 'bell'], ['laporan', 'Laporan', 'chart'], ['pengaturan', 'Pengaturan', 'sliders']]
+    .map(([k, l, i]) => `<a href="#/${k}"${a === k ? ' aria-current="page"' : ''}><span class="p">${ic(i, 22, a === k ? 2.2 : 2)}</span>${l}</a>`).join('')}</nav>`;
+  const fab = () => `<button class="fab" data-act="menu-open" aria-label="Tambah catatan">${ic('plus', 28, 2.6)}</button>`;
+  const heroTitle = (icon, title, sub) => `<div class="hero-row"><span class="iconbox" style="color:var(--lime)">${ic(icon, 22)}</span><h1 class="hero-title" tabindex="-1" style="margin:0">${esc(title)}</h1></div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}`;
+  const chipBtn = (label, on, attrs, plain) => `<button type="button" class="chip${on ? ' on' : ''}${plain ? ' plain' : ''}" aria-pressed="${on ? 'true' : 'false'}" ${attrs}>${on && !plain ? ic('check', 14, 3.2) : ''}${esc(label)}</button>`;
+
+  // ---------- login / onboarding ----------
+  function login(S) {
+    const L = S.login, signup = L.mode === 'signup', forgot = L.mode === 'forgot';
+    const title = forgot ? 'Lupa kata sandi' : signup ? 'Buat akun' : 'Masuk ke akunmu';
+    const sub = forgot ? 'Masukkan email akunmu. Kami kirim tautan untuk membuat kata sandi baru.' : 'Catat BBM, biaya, dan servis kendaraanmu. Datamu hanya bisa dilihat olehmu.';
+    return `<div class="login"><div class="hero"><div class="brand">${mark(56, '#fff', 'var(--lime)')}<b>Roda<span style="color:var(--lime)">Ku</span></b></div>
+      <h1 style="margin:8px 0 0;font-size:20px" tabindex="-1">${title}</h1><div class="sub">${sub}</div></div>
+      <div class="body">${forgot ? '' : `<div class="seg" role="group" aria-label="Pilih"><button type="button" class="${signup ? '' : 'on'}" aria-pressed="${!signup}" data-act="login-mode" data-mode="signin">Masuk</button><button type="button" class="${signup ? 'on' : ''}" aria-pressed="${signup}" data-act="login-mode" data-mode="signup">Daftar</button></div>`}
+      <form id="loginform" class="card" style="display:flex;flex-direction:column;gap:14px;padding:16px" novalidate>
+        <label class="field">Email<span class="box">${ic('user', 20)}<input id="l-email" type="email" autocomplete="email" inputmode="email" value="${esc(L.email)}" required></span></label>
+        ${forgot ? '' : `<label class="field">Kata sandi<span class="box">${ic('lock', 20)}<input id="l-pass" type="password" autocomplete="${signup ? 'new-password' : 'current-password'}" required></span><span class="help">${signup ? 'Minimal 6 karakter.' : ''}</span></label>`}
+        ${L.error ? `<div class="error" role="alert" style="color:var(--red-ink);font-weight:600;font-size:13px">${esc(L.error)}</div>` : ''}${L.msg ? `<div role="status" style="color:var(--accent-ink);font-weight:600;font-size:13px">${esc(L.msg)}</div>` : ''}
+        <button class="btn" type="submit"${S.busy ? ' disabled' : ''}>${S.busy ? 'Memproses…' : forgot ? 'Kirim tautan reset' : signup ? 'Buat akun' : 'Masuk'}</button>
+        ${forgot ? '<button type="button" class="link" data-act="login-mode" data-mode="signin" style="align-self:center">Kembali ke masuk</button>' : !signup ? '<button type="button" class="link" data-act="login-mode" data-mode="forgot" style="align-self:center">Lupa kata sandi?</button>' : ''}</form></div></div>`;
+  }
+  function recovery(S) {
+    const L = S.login;
+    return `<div class="login"><div class="hero"><div class="brand">${mark(56, '#fff', 'var(--lime)')}<b>Roda<span style="color:var(--lime)">Ku</span></b></div>
+      <h1 style="margin:8px 0 0;font-size:20px" tabindex="-1">Buat kata sandi baru</h1><div class="sub">Pilih kata sandi baru untuk akunmu.</div></div>
+      <div class="body"><form id="recoveryform" class="card" style="display:flex;flex-direction:column;gap:14px;padding:16px" novalidate>
+        <label class="field">Kata sandi baru<span class="box">${ic('lock', 20)}<input id="r-pass" type="password" autocomplete="new-password" required></span><span class="help">Minimal 6 karakter.</span></label>
+        <label class="field">Ulangi kata sandi baru<span class="box">${ic('lock', 20)}<input id="r-pass2" type="password" autocomplete="new-password" required></span></label>
+        ${L.error ? `<div class="error" role="alert" style="color:var(--red-ink);font-weight:600;font-size:13px">${esc(L.error)}</div>` : ''}
+        <button class="btn" type="submit"${S.busy ? ' disabled' : ''}>${S.busy ? 'Memproses…' : 'Simpan kata sandi baru'}</button></form></div></div>`;
+  }
+  function onboarding(S) {
+    const has = S.data.vehicles.length;
+    return `<div class="hero">${heroTitle('car', 'Selamat datang di RodaKu', 'Mulai dengan menambahkan kendaraanmu.')}</div>
+      <div class="body"><div class="card empty"><span class="big">${ic('car', 30)}</span><b style="color:var(--text);font-size:16px">${has ? 'Semua kendaraan diarsipkan' : 'Belum ada kendaraan'}</b>
+      <span>${has ? 'Aktifkan lagi satu kendaraan di Pengaturan, atau tambah yang baru.' : 'Tambahkan mobil atau motor pertamamu untuk mulai mencatat.'}</span>
+      <button class="btn" style="max-width:280px" data-act="go" data-to="#/tambah/kendaraan">Tambah kendaraan</button></div></div>${tabs('pengaturan')}`;
+  }
+
+  // ---------- Beranda ----------
+  function gauge(avg) {
+    const f = avg ? RK.clamp(avg / 16, 0.02, 1) : 0, a = Math.PI * (1 - f), ex = 90 + 70 * Math.cos(a), ey = 90 - 70 * Math.sin(a);
+    return `<svg width="190" height="120" viewBox="0 0 180 114" role="img" aria-label="${avg ? 'Konsumsi rata-rata ' + RK.fmtFix(avg, 1) + ' kilometer per liter' : 'Belum ada data konsumsi'}">
+      <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="12" stroke-linecap="round"/>
+      ${avg ? `<path d="M20 90 A70 70 0 0 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="#c8f169" stroke-width="12" stroke-linecap="round"/><circle cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="7" fill="#fff"/>` : ''}
+      <text x="90" y="62" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="34" fill="#fff">${avg ? RK.fmtFix(avg, 1) : '–'}</text>
+      <text x="90" y="88" text-anchor="middle" font-size="12" fill="#e6f7f3">km/L rata-rata</text></svg>`;
+  }
+  function monthDelta(segs) {
+    const t = RK.today(), cm = t.slice(0, 7), pm = RK.addMonths(RK.monthStart(t), -1).slice(0, 7);
+    const a = RK.avgKmpl(segs.filter((s) => s.date.slice(0, 7) === cm)), b = RK.avgKmpl(segs.filter((s) => s.date.slice(0, 7) === pm));
+    if (a == null || b == null) return segs.length ? 'dari ' + Math.min(5, segs.length) + ' isian penuh terakhir' : 'Catat 2 isian penuh';
+    const d = a - b; return (d >= 0 ? '+' : '−') + fmtDec(Math.abs(d), 1) + ' vs bulan lalu';
+  }
+  function bars(segs) {
+    const L = segs.slice(-6); if (!L.length) return `<div class="empty" style="padding:14px">Catat 2 isian BBM dengan tangki penuh untuk melihat efisiensi konsumsi.</div>`;
+    const vals = L.map((s) => s.kmpl), lo = Math.min(...vals) - 1.5, hi = Math.max(...vals), w = 340 / 6;
+    return `<svg viewBox="0 0 340 106" width="100%" role="img" aria-label="Konsumsi per isian: ${L.map((s) => RK.fmtFix(s.kmpl, 1)).join('; ')} km per liter">${L.map((s, i) => {
+      const h = Math.round(12 + ((s.kmpl - lo) / (hi - lo || 1)) * 56), x = i * w + (w - 35) / 2, last = i === L.length - 1;
+      return `<rect x="${x}" y="${82 - h}" width="35" height="${h}" rx="7" style="fill:var(${last ? '--bar-main' : '--bar-soft'})"/><text x="${x + 17.5}" y="${77 - h}" text-anchor="middle" font-size="12" font-weight="${last ? 700 : 500}" class="ct">${RK.fmtFix(s.kmpl, 1)}</text><text x="${x + 17.5}" y="100" text-anchor="middle" font-size="12" class="cm">${fmtDateShort(s.date)}</text>`;
+    }).join('')}</svg>`;
+  }
+  const remCard = (it, big) => `<button class="rem${big ? ' big' : ''}" data-act="rem-open" data-id="${it.r.id}"><span class="top">${blob(it.st.status === 'terlambat' ? 'red' : it.st.status === 'segera' ? 'servis' : 'bbm', it.r.kind === 'Pajak' ? 'receipt' : 'wrench', !big)}
+    <span class="grow" style="flex:1;min-width:0"><b style="display:block;font-size:${big ? 15 : 14}px">${esc(it.r.title)}</b><span class="small muted" style="display:block">${esc(it.st.detail)}${big && (it.r.repeat_km || it.r.repeat_months) ? ' · berulang' : ''}</span></span>
+    <span class="badge b-${it.st.status}">${esc(it.st.label)}</span></span><span class="bar"><i class="f-${it.st.status}" style="width:${Math.max(4, Math.round(it.st.progress))}%"></i></span></button>`;
+
+  const installBanner = () => `<section class="banner" aria-label="Pasang aplikasi"><span class="bicon">${mark(30, '#fff', 'var(--lime)')}</span><div class="grow"><b>Pasang RodaKu di layar utama</b><span class="small">Buka lebih cepat, seperti aplikasi biasa.</span></div><button class="bbtn" data-act="install">Pasang</button><button class="bclose" data-act="install-dismiss" aria-label="Tutup ajakan memasang aplikasi">${ic('x', 18, 2.4)}</button></section>`;
+  function beranda(S) {
+    const v = vehicle(S); if (!v) return onboarding(S);
+    const D = S.data, fills = D.refuellings.filter((r) => r.vehicle_id === v.id), segs = RK.consumptionSegments(fills), avg = RK.avgKmpl(segs.slice(-5));
+    const t = RK.today(), month = RK.totalsFor(D, v.id, RK.monthStart(t), t).expense, cpk = RK.costPerKm(v, D, t), rems = remList(S, v), alert = rems.some((x) => x.st.status !== 'aman'), odo = RK.currentOdometer(v, D);
+    return `<header class="hero"><div class="hero-row"><button class="pill" data-act="veh-switch" aria-haspopup="dialog">${ic(vIcon(v), 20)}<span class="vname" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(v.name)}</span>${ic('chev', 16)}</button>
+      <a class="bellbtn" href="#/pengingat" aria-label="Pengingat${alert ? ', ada yang perlu perhatian' : ''}">${ic('bell', 22)}${alert ? '<span class="dot"></span>' : ''}</a></div>
+      <div class="gaugewrap"><div class="gcol">${gauge(avg)}<span class="lime">${esc(monthDelta(segs))}</span></div><div class="side">
+        <div class="mini">${ic('gauge', 20)}<div><small>Odometer</small><b class="tnum">${fmtInt(odo)} km</b></div></div>
+        <div class="mini">${ic('coin', 20)}<div><small>Biaya per km</small><b class="tnum">${cpk ? 'Rp ' + fmtInt(cpk) : '–'}</b></div></div>
+        <div class="mini">${ic('chart', 20)}<div><small>Bulan ini</small><b class="tnum">${fmtRpShort(month)}</b></div></div></div></div>
+      </header>
+      <main class="body"><h1 class="sr" id="pagetitle" tabindex="-1">Beranda RodaKu</h1>${S.showInstall ? installBanner() : ''}
+      <section class="card" aria-label="Efisiensi konsumsi BBM"><div class="hero-row" style="gap:8px;margin-bottom:2px"><span style="color:var(--accent-fg)">${ic('gauge', 20)}</span><b style="font-size:15px;flex:1">Efisiensi konsumsi BBM</b><span class="small muted">km/L per isian</span></div>${bars(segs)}</section>
+      <section aria-label="Pengingat servis"><div class="sec"><h2>Pengingat servis berikutnya</h2><a href="#/pengingat">Lihat semua</a></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:-6px">${rems.length ? rems.slice(0, 3).map((x) => remCard(x)).join('') : `<div class="card empty" style="padding:16px">Belum ada pengingat.<button class="addbtn" data-act="go" data-to="#/tambah/pengingat" style="max-width:260px">${ic('plus', 20, 2.6)}Tambah pengingat</button></div>`}</div></section></main>${fab()}${tabs('beranda')}`;
+  }
+
+  // ---------- Pengingat ----------
+  function pengingat(S) {
+    const v = vehicle(S); if (!v) return onboarding(S);
+    const rems = remList(S, v), c = (s) => rems.filter((x) => x.st.status === s).length;
+    return `<header class="hero">${heroTitle('bell', 'Pengingat · ' + v.name)}<div class="sub">${rems.length ? c('terlambat') + ' terlambat, ' + c('segera') + ' segera, ' + c('aman') + ' aman' : 'Belum ada pengingat aktif'}</div><div class="big">${rems.length} aktif</div></header>
+      <main class="body">${rems.map((x) => remCard(x, true)).join('')}<button class="addbtn" data-act="go" data-to="#/tambah/pengingat">${ic('plus', 20, 2.6)}Tambah pengingat</button></main>${fab()}${tabs('pengingat')}`;
+  }
+
+  // ---------- Laporan ----------
+  const PERIODS = [['bulan', 'Bulan'], ['enam', '6 bulan'], ['tahun', 'Tahun'], ['kustom', 'Kustom']];
+  const PLABEL = { bulan: 'bulan ini', enam: '6 bulan', tahun: 'tahun ini', kustom: 'periode ini' }, PPREV = { bulan: 'bulan lalu', enam: '6 bulan lalu', tahun: 'tahun lalu', kustom: 'periode sebelumnya' };
+  function laporanHero(S, v) {
+    const r = RK.periodRange(S.period, RK.today(), S.custom), tot = RK.totalsFor(S.data, v.id, r.from, r.to), prev = RK.totalsFor(S.data, v.id, RK.previousRange(r).from, RK.previousRange(r).to).expense;
+    const chip = prev > 0 ? (tot.expense >= prev ? '+' : '−') + Math.round(Math.abs(tot.expense - prev) / prev * 100) + '% vs ' + PPREV[S.period] : 'Belum ada pembanding';
+    return { html: `<header class="hero">${heroTitle('chart', 'Laporan · ' + v.name, 'Total pengeluaran, ' + PLABEL[S.period])}<div class="big tnum">${fmtRpShort(tot.expense)}</div><div><span class="lime">${esc(chip)}</span></div></header>`, r, tot };
+  }
+  const subTabs = (S) => `<div class="seg" role="group" aria-label="Tampilan laporan"><button type="button" class="${S.laporanTab === 'ringkasan' ? 'on' : ''}" aria-pressed="${S.laporanTab === 'ringkasan'}" data-act="lap-tab" data-tab="ringkasan">Ringkasan</button><button type="button" class="${S.laporanTab === 'transaksi' ? 'on' : ''}" aria-pressed="${S.laporanTab === 'transaksi'}" data-act="lap-tab" data-tab="transaksi">Transaksi</button></div>`;
+  function lineChart(segs) {
+    if (segs.length < 2) return `<div class="empty" style="padding:18px">${segs.length ? 'Baru ada 1 data konsumsi di periode ini.' : 'Belum ada data konsumsi di periode ini.'}<br>Catat isian BBM dengan tangki penuh.</div>`;
+    const W = 340, H = 130, pad = 14, vals = segs.map((s) => s.kmpl), lo = Math.min(...vals) - 0.5, hi = Math.max(...vals) + 0.5;
+    const pts = segs.map((s, i) => [pad + (i * (W - 2 * pad)) / (segs.length - 1), 10 + (1 - (s.kmpl - lo) / (hi - lo)) * (H - 20)]);
+    const line = pts.map((p) => p.map((n) => n.toFixed(1)).join(',')).join(' ');
+    return `<svg viewBox="0 0 ${W} ${H + 18}" width="100%" role="img" aria-label="Konsumsi per isian, dari ${RK.fmtFix(vals[0], 1)} ke ${RK.fmtFix(vals[vals.length - 1], 1)} km per liter"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--accent-fg)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--accent-fg)" stop-opacity="0"/></linearGradient></defs>
+      <polygon points="${line} ${pts[pts.length - 1][0].toFixed(1)},${H} ${pad},${H}" fill="url(#lg)"/><polyline points="${line}" fill="none" style="stroke:var(--accent-fg)" stroke-width="3.5" stroke-linejoin="round"/>
+      ${pts.map((p) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4.5" style="fill:var(--card);stroke:var(--accent-fg)" stroke-width="3"/>`).join('')}
+      <text x="${pad}" y="${H + 14}" font-size="12" class="cm">${fmtDateShort(segs[0].date)}</text><text x="${W - pad}" y="${H + 14}" text-anchor="end" font-size="12" class="cm">${fmtDateShort(segs[segs.length - 1].date)}</text></svg>`;
+  }
+  function laporan(S) {
+    const v = vehicle(S); if (!v) return onboarding(S);
+    const { html, r, tot } = laporanHero(S, v), segs = RK.consumptionSegments(S.data.refuellings.filter((x) => x.vehicle_id === v.id)).filter((s) => s.date >= r.from && s.date <= r.to);
+    const avg = RK.avgKmpl(segs), share = (n) => (tot.expense ? Math.round((n / tot.expense) * 100) : 0), leg = (c, i, l, n) => `<div class="legend"><i style="background:${c}">${ic(i, 14, 2.4)}</i><span style="flex:1">${l}</span><b class="tnum">${fmtRpShort(n)}</b></div>`;
+    return `${html}<main class="body">${subTabs(S)}${periodControls(S)}
+      <section class="card" aria-label="Konsumsi"><b style="font-size:15px">Konsumsi (km/L) ${avg ? `<span style="color:var(--accent-fg)">${RK.fmtFix(avg, 1)} rata-rata</span>` : ''}</b>${lineChart(segs)}</section>
+      <section class="card" aria-label="Rincian pengeluaran"><b style="font-size:15px;display:block;margin-bottom:6px">Ke mana uangnya</b>
+        ${tot.expense ? `<div class="stack" role="img" aria-label="BBM ${share(tot.fuel)} persen, servis ${share(tot.service)} persen, lainnya ${share(tot.other)} persen"><div style="width:${share(tot.fuel)}%;background:#0f766e"></div><div style="width:${share(tot.service)}%;background:#b97d00"></div><div style="flex:1;background:#4a5fd0"></div></div>` : '<div class="muted small" style="padding:6px 0">Belum ada pengeluaran di periode ini.</div>'}
+        ${leg('#0f766e', 'fuel', 'BBM', tot.fuel)}${leg('#b97d00', 'wrench', 'Servis', tot.service)}${leg('#4a5fd0', 'receipt', 'Pajak, tol, lainnya', tot.other)}
+        <div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px">${leg('#7c3aed', 'coin', 'Pemasukan', tot.income)}<div class="legend"><span style="width:22px"></span><span style="flex:1;font-weight:600">Selisih (pemasukan − biaya)</span><b class="tnum" style="color:${tot.income - tot.expense >= 0 ? 'var(--accent-ink)' : 'var(--red-ink)'}">${tot.income - tot.expense >= 0 ? '+' : '−'}${fmtRpShort(Math.abs(tot.income - tot.expense))}</b></div></div></section></main>${fab()}${tabs('laporan')}`;
+  }
+  function periodControls(S) {
+    return `<div class="chips" role="group" aria-label="Periode">${PERIODS.map(([k, l]) => chipBtn(l, S.period === k, `data-act="period" data-p="${k}"`, true)).join('')}</div>
+      ${S.period === 'kustom' ? `<div class="two"><label class="field">Dari<span class="box"><input type="date" data-f="cfrom" value="${S.custom.from}"></span></label><label class="field">Sampai<span class="box"><input type="date" data-f="cto" value="${S.custom.to}"></span></label></div>` : ''}`;
+  }
+  const FILTERS = [['semua', 'Semua'], ['bbm', 'BBM'], ['servis', 'Servis'], ['biaya', 'Biaya'], ['pemasukan', 'Pemasukan']];
+  function transaksi(S) {
+    const v = vehicle(S); if (!v) return onboarding(S);
+    const { html, r } = laporanHero(S, v), q = S.tx.q.trim().toLowerCase();
+    let L = RK.transactions(S.data, v.id).filter((x) => x.date >= r.from && x.date <= r.to && (S.tx.filter === 'semua' || x.type === S.tx.filter));
+    if (q) L = L.filter((x) => (x.title + ' ' + x.sub).toLowerCase().includes(q));
+    const shown = L.slice(0, S.tx.limit);
+    return `${html}<main class="body">${subTabs(S)}${periodControls(S)}<label class="search" aria-label="Cari transaksi">${ic('search', 20)}<input id="txq" type="search" data-f="txq" placeholder="Cari transaksi" value="${esc(S.tx.q)}"></label>
+      <div class="chips tight" role="group" aria-label="Filter jenis">${FILTERS.map(([k, l]) => chipBtn(l, S.tx.filter === k, `data-act="txfilter" data-k="${k}"`, true)).join('')}</div>
+      ${shown.length ? `<div class="card flush" id="txlist">${shown.map((x) => `<button class="row" data-act="tx-open" data-t="${x.table}" data-id="${x.id}">${blob(x.type, TYPEICON[x.type])}<span class="grow"><span class="t" style="display:block">${esc(x.title)}</span><span class="s" style="display:block">${fmtDateShort(x.date)}${x.sub ? ' · ' + esc(x.sub) : ''}</span></span><span class="amt tnum" style="color:${x.amount > 0 ? 'var(--violet-ink)' : 'var(--text)'}">${RK.signedRp(x.amount)}</span></button>`).join('')}</div>${L.length > shown.length ? `<button class="addbtn" data-act="tx-more">Tampilkan lebih banyak (${L.length - shown.length})</button>` : ''}`
+      : `<div class="card empty">${q || S.tx.filter !== 'semua' ? 'Tidak ada transaksi yang cocok.' : 'Belum ada transaksi di periode ini.'}</div>`}</main>${fab()}${tabs('laporan')}`;
+  }
+
+  // ---------- Pengaturan ----------
+  function pengaturan(S) {
+    const act = RK.activeVehicles(S.data.vehicles).length, full = act >= 5, cur = vehicle(S);
+    return `<header class="hero">${heroTitle('sliders', 'Pengaturan', 'Kendaraan, harga BBM, dan akun')}</header><main class="body">
+      <section class="card" aria-label="Kendaraan saya" style="padding-bottom:14px"><div class="sec"><h2>Kendaraan saya</h2><span class="small muted">${act} dari 5 aktif</span></div>
+      <div>${S.data.vehicles.map((v) => `<button class="row" data-act="veh-open" data-id="${v.id}">${blob(v.kind === 'motor' ? 'servis' : 'biaya', vIcon(v))}<span class="grow"><span class="t" style="display:block">${esc(v.name)}${cur && v.id === cur.id ? ' <span class="badge b-aman" style="margin-left:4px">Aktif dipakai</span>' : ''}${v.archived ? ' <span class="badge" style="background:var(--track);color:var(--muted);margin-left:4px">Diarsipkan</span>' : ''}</span><span class="s" style="display:block">${v.kind === 'motor' ? 'Motor' : 'Mobil'}${v.plate ? ' · ' + esc(v.plate) : ''} · ${fmtInt(RK.currentOdometer(v, S.data))} km</span></span>${ic('chevr', 18)}</button>`).join('')}</div>
+      <button class="addbtn" style="margin-top:8px" data-act="go" data-to="#/tambah/kendaraan"${full ? ' disabled aria-describedby="limitmsg"' : ''}>${ic('plus', 20, 2.6)}Tambah kendaraan</button>${full ? '<div id="limitmsg" class="small" style="color:var(--red-ink);font-weight:600;margin-top:6px">Batas 5 kendaraan aktif tercapai. Arsipkan satu kendaraan dulu.</div>' : ''}</section>
+      <section class="card flush" aria-label="Preferensi">${[['go', '#/pengaturan/harga', 'fuel', 'Harga BBM', S.data.prices.length + ' jenis'], ['', '', 'gauge', 'Satuan jarak', 'km'], ...(S.notStandalone ? [['install', '', 'install', 'Pasang aplikasi', 'Layar utama']] : []), ['acct', '', 'user', 'Akun', S.user ? S.user.email : ''], ['about', '', 'info', 'Tentang RodaKu', 'v1.0']]
+      .map(([a, to, i, l, val]) => { const inner = `<span style="color:var(--accent-fg)">${ic(i, 20)}</span><span class="grow t" style="font-size:14px">${l}</span><span class="small muted" style="max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(val)}</span>${a ? ic('chevr', 18) : ''}`;
+        return a ? `<button class="row" style="min-height:52px" data-act="${a}"${to ? ` data-to="${to}"` : ''}>${inner}</button>` : `<div class="row" style="min-height:52px">${inner}</div>`; }).join('')}</section></main>${tabs('pengaturan')}`;
+  }
+  function harga(S) {
+    const names = Object.keys(RK.DEFAULT_PRICES).concat(S.data.prices.map((p) => p.fuel_type).filter((n) => !(n in RK.DEFAULT_PRICES)));
+    return `<header class="hero"><div class="topbar"><button class="linkbtn" data-act="up" data-to="#/pengaturan">${ic('back', 20)}Pengaturan</button><div class="t" style="margin-right:80px" id="pagetitle" tabindex="-1">Harga BBM</div></div><div class="sub center" style="text-align:center">Dipakai untuk menghitung liter otomatis</div></header>
+      <main class="body"><section class="card" style="padding:14px"><div class="hero-row" style="gap:8px"><b style="font-size:16px;flex:1">Harga per liter</b><span style="color:var(--accent-fg)">${ic('fuel', 20)}</span></div><div class="small muted" style="margin:2px 0 4px">Sesuaikan dengan harga di SPBU saat berubah. Catatan lama tidak ikut berubah.</div>
+      ${names.map((n) => { const p = S.data.prices.find((x) => x.fuel_type === n); const pid = 'pr-' + n.replace(/\W+/g, '-'); return `<div class="row" style="min-height:64px"><label class="grow" for="${pid}"><b style="font-size:15px">${esc(n)}</b><span class="small muted" style="display:block">${p ? 'Diperbarui ' + fmtDate(p.updated_at.slice(0, 10)) : 'Belum diatur'}</span></label><span class="box" style="display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border:1.5px solid var(--input);border-radius:12px;background:var(--card)">Rp<input id="${pid}" data-f="price" data-name="${esc(n)}" inputmode="numeric" value="${fmtInt(S.F.prices[n] != null ? S.F.prices[n] : p ? p.price : 0)}" style="width:72px;border:0;outline:0;font-weight:700;font-size:15px;text-align:right;background:transparent"><span class="small muted">/ L</span></span></div>`; }).join('')}</section></main>
+      <div class="footer"><button class="btn" data-act="save-harga"${S.busy ? ' disabled' : ''}>Simpan harga</button></div>`;
+  }
+
+  // ---------- forms ----------
+  const fuelLabel = (n) => (n === 'Pertamax Turbo' ? 'Turbo' : n);
+  const fld = (o) => `<label class="field" for="${o.id}">${o.label}<span class="box${o.ro ? ' ro' : ''}${o.error ? ' err' : ''}">${o.icon && o.type !== 'date' ? `<span style="color:var(--muted)">${ic(o.icon, 20)}</span>` : ''}<input id="${o.id}" ${o.data ? `data-f="${o.data}"` : ''} type="${o.type || 'text'}" ${o.mode ? `inputmode="${o.mode}"` : ''} value="${esc(o.value)}"${o.ro ? ' readonly' : ''}${o.ph ? ` placeholder="${esc(o.ph)}"` : ''}${o.error ? ` aria-invalid="true" aria-describedby="${o.id}-e"` : ''}${o.max ? ` maxlength="${o.max}"` : ''}${o.ac ? ` autocomplete="${o.ac}"` : ''}></span>${o.error ? `<span class="error" id="${o.id}-e" role="alert">${esc(o.error)}</span>` : o.help ? `<span class="help" id="${o.id}-h">${o.help}</span>` : ''}</label>`;
+  const sw = (id, label, on, data) => `<label class="switch"><span class="l">${label}</span><input type="checkbox" role="switch" id="${id}" data-f="${data}"${on ? ' checked' : ''}><span class="tr"></span></label>`;
+  const group = (label, items, cls) => `<fieldset><legend class="glabel">${label}</legend><div class="chips ${cls || ''}">${items}</div></fieldset>`;
+  const E = (F, k) => F.errors[k] || '';
+  function formShell(S, title, amountLabel, body, hero) {
+    const F = S.F, v = vehicle(S);
+    return `<header class="hero"><div class="topbar"><button class="linkbtn" data-act="cancel">Batal</button><h1 class="t" id="pagetitle" tabindex="-1" style="margin:0">${esc(title)}</h1></div>
+      ${hero || `<label class="sub center" for="f-amount" style="text-align:center">${amountLabel}</label><div class="amount tnum"><input id="f-amount" data-f="amount" inputmode="numeric" autocomplete="off" placeholder="Rp 0" value="${F.amount ? 'Rp ' + fmtInt(F.amount) : ''}" style="width:100%;border:0;outline:0;background:transparent;color:#fff;text-align:center;font:inherit;letter-spacing:inherit" ${F.errors.amount ? 'aria-invalid="true" aria-describedby="amount-e"' : ''}></div>${F.errors.amount ? `<div class="center error" id="amount-e" role="alert" style="text-align:center;color:#ffd6d1;font-weight:700;font-size:13px">${esc(F.errors.amount)}</div>` : ''}`}
+      ${F.chip ? `<div class="center" style="text-align:center"><span class="lime" id="f-chip">${esc(F.chip)}</span></div>` : ''}</header>
+      <main class="body" style="padding-bottom:8px">${body}</main><div class="footer"><button class="btn" data-act="save" ${S.busy ? 'disabled' : ''}>${S.busy ? 'Menyimpan…' : F.submit}</button></div>`;
+  }
+  const dateOdo = (S, optional) => { const F = S.F, v = vehicle(S), b = v ? RK.odometerBounds(v, S.data, F.date) : { lo: 0 };
+    return `<div class="two">${fld({ id: 'f-odo', data: 'odometer', label: 'Odometer (km)', icon: 'gauge', mode: 'numeric', value: F.odometer ? fmtInt(F.odometer) : '', error: E(F, 'odometer'), help: optional ? 'Opsional' : 'Lebih dari ' + fmtInt(b.lo) })}${fld({ id: 'f-date', data: 'date', label: F.dateLabel || 'Tanggal', icon: 'cal', type: 'date', value: F.date, error: E(F, 'date') })}</div>`; };
+
+  function formBBM(S) {
+    const F = S.F, names = S.data.prices.map((p) => p.fuel_type), price = F.price;
+    const body = group('Jenis BBM', names.map((n) => chipBtn(fuelLabel(n), F.fuel === n, `data-act="pick" data-k="fuel" data-v="${esc(n)}"`)).join(''), '')
+      + fld({ id: 'f-liters', label: 'Liter terisi (otomatis)', icon: 'fuel', value: F.liters ? fmtDec(F.liters, 2) : '', ro: true, ph: '—', help: price ? 'Total ÷ harga ' + esc(F.fuel) + ' di Pengaturan (Rp ' + fmtInt(price) + ' / L).' : 'Atur harga ' + esc(F.fuel) + ' di Pengaturan.' })
+      + fld({ id: 'f-note', data: 'note', label: 'Catatan / lokasi pembelian', icon: 'pin', value: F.note, help: 'Opsional. Nama SPBU atau catatan singkat.', max: 200 }) + dateOdo(S)
+      + `<div>${sw('f-full', 'Tangki diisi penuh', F.full, 'full')}${sw('f-missed', 'Ada isian sebelumnya tidak tercatat', F.missed, 'missed')}</div>`;
+    return formShell(S, 'Catat isi BBM', 'Total pembelian (Rp)', body);
+  }
+  const KINDCHIPS = (list, F) => list.map(([k, l]) => chipBtn(l, F.kind === k, `data-act="pick" data-k="kind" data-v="${k}"`)).join('');
+  function formBiaya(S) {
+    const F = S.F, body = group('Jenis biaya', KINDCHIPS(Object.entries(RK.BIAYA), F), 'three') + dateOdo(S, true) + fld({ id: 'f-note', data: 'note', label: 'Catatan', icon: 'pen', value: F.note, help: 'Opsional', max: 200 });
+    return formShell(S, 'Catat biaya', 'Jumlah biaya (Rp)', body);
+  }
+  const SERVICES = ['Ganti oli', 'Rem', 'Ban', 'Aki', 'Berkala', 'Lainnya'];
+  function formServis(S) {
+    const F = S.F, v = vehicle(S), odo = F.odometer || 0;
+    const nxt = (F.repKm ? 'Berikutnya: ' + fmtInt(odo + F.repKm) + ' km' : '') + (F.repKm && F.repMonths ? ' atau ' : '') + (F.repMonths ? RK.fmtDate(RK.addMonths(F.date, F.repMonths)) : '');
+    const body = group('Jenis servis', SERVICES.map((n) => chipBtn(n, F.kind === n, `data-act="pick" data-k="kind" data-v="${n}"`)).join(''), 'three') + dateOdo(S).replace('Lebih dari', 'Dipakai untuk pengingat. Min.')
+      + fld({ id: 'f-note', data: 'note', label: 'Bengkel / catatan', icon: 'pen', value: F.note, help: 'Opsional', max: 200 })
+      + `<div>${sw('f-rem', 'Buat pengingat servis berikutnya', F.remind, 'remind')}${F.remind ? `<div class="two">${fld({ id: 'f-repkm', data: 'repKm', label: 'Ulangi tiap (km)', mode: 'numeric', value: F.repKm ? fmtInt(F.repKm) : '', error: E(F, 'repKm') })}${fld({ id: 'f-repmo', data: 'repMonths', label: 'atau tiap (bulan)', mode: 'numeric', value: F.repMonths || '' })}</div><div class="small muted" style="margin-top:4px;min-height:16px" id="f-next">${nxt}</div>${E(F, 'remind') ? `<div class="error small" role="alert" style="color:var(--red-ink);font-weight:600">${esc(E(F, 'remind'))}</div>` : ''}` : ''}</div>`;
+    return formShell(S, 'Catat servis', 'Total biaya servis (Rp)', body);
+  }
+  function formPemasukan(S) {
+    const F = S.F, body = group('Jenis pemasukan', KINDCHIPS(Object.entries(RK.PEMASUKAN), F), '') + dateOdo(S, true) + fld({ id: 'f-note', data: 'note', label: 'Catatan', icon: 'pen', value: F.note, help: 'Opsional', max: 200 })
+      + `<div class="small muted" style="display:flex;gap:8px;align-items:flex-start">${ic('info', 16)}<span>Pemasukan dipakai di Laporan untuk menghitung selisih pemasukan dan biaya kendaraan ini.</span></div>`;
+    return formShell(S, 'Catat pemasukan', 'Jumlah pemasukan (Rp)', body);
+  }
+  const RKINDS = { 'Ganti oli': ['Ganti oli mesin', 'jarak', 5000, 6], 'Pajak': ['Pajak tahunan', 'tanggal', 0, 12], 'Servis': ['Servis berkala', 'jarak', 10000, 6], 'Ban': ['Rotasi / ganti ban', 'jarak', 10000, 0], 'Aki': ['Cek aki', 'tanggal', 0, 12], 'Lainnya': ['', 'jarak', 5000, 0] };
+  function formPengingat(S) {
+    const F = S.F, v = vehicle(S), cur = RK.currentOdometer(v, S.data), hasKm = F.trigger !== 'tanggal', hasDate = F.trigger !== 'jarak';
+    const body = group('Jenis pengingat', Object.keys(RKINDS).map((n) => chipBtn(n, F.kind === n, `data-act="pick" data-k="kind" data-v="${n}"`)).join(''), 'three')
+      + fld({ id: 'f-title', data: 'title', label: 'Nama pengingat', icon: 'bell', value: F.title, error: E(F, 'title'), max: 80 })
+      + group('Diingatkan berdasarkan', [['jarak', 'Jarak'], ['tanggal', 'Tanggal'], ['keduanya', 'Keduanya']].map(([k, l]) => chipBtn(l, F.trigger === k, `data-act="pick" data-k="trigger" data-v="${k}"`)).join(''), 'three')
+      + (hasKm ? fld({ id: 'f-due-odo', data: 'dueOdo', label: 'Target odometer (km)', icon: 'gauge', mode: 'numeric', value: F.dueOdo ? fmtInt(F.dueOdo) : '', error: E(F, 'dueOdo'), help: 'Sekarang ' + fmtInt(cur) + ' km' + (F.dueOdo ? ', sisa ' + fmtInt(Math.max(0, F.dueOdo - cur)) + ' km' : '') }) : '')
+      + (hasDate ? fld({ id: 'f-due-on', data: 'dueOn', label: 'Tanggal jatuh tempo', icon: 'cal', type: 'date', value: F.dueOn, error: E(F, 'dueOn') }) : '')
+      + `<div>${sw('f-rep', 'Ulangi otomatis', F.repeat, 'repeat')}<div class="two">${F.repeat && hasKm ? fld({ id: 'f-repkm', data: 'repKm', label: 'Ulangi tiap (km)', mode: 'numeric', value: F.repKm ? fmtInt(F.repKm) : '' }) : ''}${F.repeat && hasDate ? fld({ id: 'f-repmo', data: 'repMonths', label: 'Ulangi tiap (bulan)', mode: 'numeric', value: F.repMonths || '' }) : ''}</div></div>`
+      + `<div class="two">${hasKm ? fld({ id: 'f-bkm', data: 'beforeKm', label: 'Ingatkan sebelum (km)', mode: 'numeric', value: fmtInt(F.beforeKm) }) : ''}${hasDate ? fld({ id: 'f-bday', data: 'beforeDays', label: 'Ingatkan sebelum (hari)', mode: 'numeric', value: F.beforeDays }) : ''}</div>`;
+    return formShell(S, 'Tambah pengingat', '', body, `<div class="sub center" style="text-align:center">${esc(v.name)} · ${fmtInt(cur)} km</div>`);
+  }
+  function formKendaraan(S) {
+    const F = S.F, act = RK.activeVehicles(S.data.vehicles).length;
+    const opt = (k, l, i) => `<label class="opt${F.kind === k ? ' on' : ''}"><input type="radio" name="jenis" value="${k}" data-f="vkind"${F.kind === k ? ' checked' : ''}>${ic(i, 38)}<span>${l}</span>${F.kind === k ? `<span class="ck" style="color:#fff">${ic('check', 14, 3.2)}</span>` : ''}</label>`;
+    const body = `<fieldset><legend class="glabel">Jenis kendaraan</legend><div class="optgrid">${opt('mobil', 'Mobil', 'car')}${opt('motor', 'Motor', 'bike')}</div></fieldset>`
+      + fld({ id: 'f-name', data: 'name', label: 'Nama kendaraan', icon: F.kind === 'motor' ? 'bike' : 'car', value: F.name, error: E(F, 'name'), max: 80, ph: F.kind === 'motor' ? 'Contoh: Honda Vario 125' : 'Contoh: Avanza 2019' })
+      + fld({ id: 'f-plate', data: 'plate', label: 'Plat nomor', icon: 'plate', value: F.plate, error: E(F, 'plate'), help: 'Contoh: B 1234 ABC', max: 20, ac: 'off' })
+      + fld({ id: 'f-odo', data: 'odometer', label: 'Odometer saat ini (km)', icon: 'gauge', mode: 'numeric', value: F.odometer ? fmtInt(F.odometer) : (F.odometer === 0 ? '0' : ''), error: E(F, 'odometer'), help: 'Angka di spidometer sekarang' })
+      + fld({ id: 'f-tax', data: 'tax', label: 'Jatuh tempo pajak (opsional)', icon: 'cal', type: 'date', value: F.tax, help: 'Jika diisi, pengingat pajak dibuat otomatis' });
+    return `<header class="hero"><div class="topbar"><button class="linkbtn" data-act="cancel">Batal</button><h1 class="t" id="pagetitle" tabindex="-1" style="margin:0">Tambah kendaraan</h1></div><div class="sub center" style="text-align:center">Maksimal 5 kendaraan aktif · terpakai ${act}</div></header>
+      <main class="body" style="padding-bottom:8px">${act >= 5 ? '<div class="card" role="alert" style="color:var(--red-ink);font-weight:600;font-size:14px">Batas 5 kendaraan aktif tercapai. Arsipkan satu kendaraan dulu di Pengaturan.</div>' : ''}${body}</main>
+      <div class="footer"><button class="btn" data-act="save"${S.busy || act >= 5 ? ' disabled' : ''}>${S.busy ? 'Menyimpan…' : 'Simpan kendaraan'}</button></div>`;
+  }
+  const FORMS = { bbm: formBBM, biaya: formBiaya, servis: formServis, pemasukan: formPemasukan, pengingat: formPengingat, kendaraan: formKendaraan };
+
+  // ---------- sheets / menu ----------
+  const sheet = (title, body) => `<div class="scrim light" data-act="sheet-close" role="presentation"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}" data-stop><div class="grab"></div><h3>${esc(title)}</h3>${body}</div></div>`;
+  const optRow = (act, icon, label, attrs, danger) => `<button class="opt-row${danger ? ' danger' : ''}" data-act="${act}" ${attrs || ''}><span style="color:${danger ? 'var(--red-ink)' : 'var(--accent)'}">${ic(icon, 22)}</span>${label}</button>`;
+  const menu = () => `<div class="scrim" data-act="menu-close" role="presentation"><div class="menu" role="menu" aria-label="Tambah catatan">${[['pemasukan', 'coin', 'Pemasukan', 'c-pemasukan'], ['biaya', 'receipt', 'Biaya (tol, parkir, pajak, dll)', 'c-biaya'], ['servis', 'wrench', 'Servis', 'c-servis'], ['bbm', 'fuel', 'Isi BBM', 'c-bbm']]
+    .map(([k, i, l, c]) => `<button role="menuitem" data-act="go" data-to="#/tambah/${k}" aria-label="Tambah ${l}"><span class="lab">${l}</span><span class="ic ${c}">${ic(i, 26)}</span></button>`).join('')}</div><button class="fab close" data-act="menu-close" aria-label="Tutup menu tambah">${ic('x', 28, 2.6)}</button></div>`;
+  const vehSwitch = (S) => { const a = RK.activeVehicles(S.data.vehicles), cur = vehicle(S);
+    return sheet('Pilih kendaraan', a.map((v) => `<button class="opt-row" data-act="veh-pick" data-id="${v.id}"><span style="color:var(--accent-fg)">${ic(vIcon(v), 22)}</span><span style="flex:1">${esc(v.name)}<span class="small muted" style="display:block;font-weight:500">${v.plate ? esc(v.plate) + ' · ' : ''}${fmtInt(RK.currentOdometer(v, S.data))} km</span></span>${cur && cur.id === v.id ? `<span style="color:var(--accent-fg)">${ic('check', 20, 3)}</span>` : ''}</button>`).join('') + optRow('go', 'plus', 'Tambah kendaraan', 'data-to="#/tambah/kendaraan"')); };
+  const toastEl = (S) => (S.toast ? `<div class="toast${S.toast.err ? ' err' : ''}" role="${S.toast.err ? 'alert' : 'status'}">${esc(S.toast.msg)}</div>` : '');
+
+  RK.ui = { esc, ic, mark, vehicle, vIcon, remList, login, recovery, onboarding, beranda, pengingat, laporan, transaksi, pengaturan, harga, FORMS, RKINDS, SERVICES, sheet, optRow, menu, vehSwitch, toastEl, TYPEICON };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Controller: state, routing, events, saving. */
+(function () {
+  'use strict';
+  const RK = window.RK, U = RK.ui, cfg = window.RK_CONFIG || { mode: 'demo' };
+  const $app = document.getElementById('app'), $toast = document.getElementById('toast');
+  const empty = () => ({ vehicles: [], prices: [], refuellings: [], expenses: [], services: [], incomes: [], reminders: [] });
+  const store = { get: (k) => { try { return window.localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { window.localStorage.setItem(k, v); } catch (e) { /* ignore */ } } };
+  const t0 = RK.today();
+  const S = { data: empty(), user: null, vehicleId: store.get('rk_active'), period: 'enam', custom: { from: RK.monthStart(t0), to: t0 }, laporanTab: 'ringkasan', tx: { q: '', filter: 'semua', limit: 40 },
+    sheet: null, menu: false, F: { errors: {}, prices: {} }, formKind: null, busy: false, loaded: false, loadError: '', recovery: false, live: 'off', backTo: '#/beranda', login: { mode: 'signin', email: '', error: '', msg: '' } };
+  let api, lastRoute = null, toastTimer = null, deferredPrompt = null;
+  S.installDismissed = store.get('rk_install_dismissed') === '1'; S.installed = false; S.showInstall = false; S.notStandalone = true;
+  const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  function installFlags() {
+    S.notStandalone = !isStandalone() && !S.installed;
+    S.showInstall = S.notStandalone && !S.installDismissed && !!(deferredPrompt || cfg.mode === 'demo' || navigator.maxTouchPoints > 0);
+  }
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if (S.loaded) render(); }); // Chrome on Android: keep the event so our own button can open the install dialog
+  window.addEventListener('appinstalled', () => { deferredPrompt = null; S.installed = true; render(); toast('RodaKu terpasang di layar utama'); });
+
+  // ---------- small helpers ----------
+  const route = () => (location.hash.replace(/^#\/?/, '') || 'beranda').split('/');
+  // Navigation model (so the phone's Back button behaves like a normal app):
+  //  - the 4 tabs are one level: switching between them REPLACES the history entry, it never stacks up
+  //  - Beranda is the base: Back from any tab goes to Beranda, Back again leaves the app
+  //  - forms and the Harga BBM screen are pushed on top of where they were opened and popped when you finish or cancel
+  const TABS = ['beranda', 'pengingat', 'laporan', 'pengaturan'];
+  const parts = (h) => String(h).replace(/^#\/?/, '').split('/');
+  const isTab = (h) => { const x = parts(h); return x.length === 1 && TABS.includes(x[0]); };
+  const isChild = (h) => /^#\/(tambah\/|pengaturan\/harga)/.test(h);
+  function navTab(h) {
+    S.menu = false; S.sheet = null;
+    const to = parts(h)[0], cur = route(), st = history.state || {};
+    if (cur.length === 1 && cur[0] === to) { window.scrollTo(0, 0); return render(); }
+    if (to === 'beranda') { if (st.rkBelowHome) { history.back(); return; } history.replaceState({ rkLevel: 0 }, '', '#/beranda'); return render(); }
+    if (cur.length === 1 && cur[0] === 'beranda') history.pushState({ rkLevel: 1, rkBelowHome: true }, '', '#/' + to); // first step away from Beranda: keep Beranda underneath
+    else history.replaceState({ rkLevel: 1, rkBelowHome: !!st.rkBelowHome }, '', '#/' + to);
+    render();
+  }
+  function go(h) {
+    if (isTab(h)) return navTab(h);
+    if (isChild(h) && !isChild(location.hash)) S.childPushed = true;
+    if (location.hash === h) render(); else location.hash = h;
+  }
+  function leave(h) { if (S.childPushed) { S.childPushed = false; history.back(); } else location.replace(h); } // finish or cancel a pushed screen
+  function toast(msg, err) { S.toast = { msg, err }; $toast.innerHTML = U.toastEl(S); clearTimeout(toastTimer); toastTimer = setTimeout(() => { S.toast = null; $toast.innerHTML = ''; }, err ? 5000 : 3000); }
+  const put = (key, row) => { const L = S.data[key], i = L.findIndex((x) => x.id === row.id); if (i >= 0) L[i] = row; else L.push(row); return row; };
+  const veh = () => U.vehicle(S);
+  const cur = () => RK.currentOdometer(veh(), S.data);
+  const priceOf = (n) => { const p = S.data.prices.find((x) => x.fuel_type === n); return p ? p.price : 0; };
+  async function run(fn, okMsg) {
+    S.busy = true; render();
+    try { await fn(); if (okMsg) toast(okMsg); return true; } catch (e) { toast(e.message || 'Terjadi kesalahan.', true); return false; } finally { S.busy = false; render(); }
+  }
+
+  // ---------- forms ----------
+  const SVC_REM = { 'Ganti oli': 'Ganti oli', Rem: 'Rem', Ban: 'Ban', Aki: 'Aki', Berkala: 'Servis', Lainnya: 'Lainnya' };
+  const SVC_TITLE = { 'Ganti oli': 'Ganti oli mesin', Rem: 'Servis rem', Ban: 'Rotasi / ganti ban', Aki: 'Cek aki', Berkala: 'Servis berkala', Lainnya: 'Servis lainnya' };
+  function initForm(kind) {
+    const t = RK.today(), v = veh(), F = { errors: {}, date: t, note: '', odometer: null, amount: 0, prices: {} };
+    if (kind === 'bbm') { const last = S.data.refuellings.filter((r) => r.vehicle_id === v.id).sort((a, b) => (a.occurred_on < b.occurred_on ? 1 : -1))[0];
+      Object.assign(F, { fuel: last && priceOf(last.fuel_type) ? last.fuel_type : S.data.prices.some((p) => p.fuel_type === 'Pertamax') ? 'Pertamax' : (S.data.prices[0] || {}).fuel_type, full: true, missed: false, liters: 0, submit: 'Simpan isian', dateLabel: 'Tanggal pembelian' }); F.price = priceOf(F.fuel); }
+    else if (kind === 'biaya') Object.assign(F, { kind: 'tol', submit: 'Simpan biaya' });
+    else if (kind === 'servis') Object.assign(F, { kind: 'Ganti oli', remind: true, repKm: 5000, repMonths: 0, submit: 'Simpan servis' });
+    else if (kind === 'pemasukan') Object.assign(F, { kind: 'ongkos', submit: 'Simpan pemasukan' });
+    else if (kind === 'pengingat') { const d = U.RKINDS['Ganti oli']; Object.assign(F, { kind: 'Ganti oli', title: d[0], trigger: 'jarak', dueOdo: cur() + d[2], dueOn: RK.addMonths(t, d[3]), repeat: true, repKm: d[2], repMonths: d[3], beforeKm: 500, beforeDays: 14, submit: 'Simpan pengingat' }); }
+    else if (kind === 'kendaraan') Object.assign(F, { kind: 'mobil', name: '', plate: '', odometer: null, tax: '', submit: 'Simpan kendaraan' });
+    S.F = F; derive();
+  }
+  function derive() {
+    const F = S.F;
+    if (S.formKind === 'bbm') {
+      F.liters = RK.litersFor(F.amount, F.price);
+      F.chip = F.amount && F.price ? '= ' + RK.fmtDec(F.liters, 2) + ' L × Rp ' + RK.fmtInt(F.price) + ' / L' : F.price ? 'Harga ' + F.fuel + ': Rp ' + RK.fmtInt(F.price) + ' / L' : 'Atur harga BBM di Pengaturan';
+    }
+  }
+  function liveUpdate() {
+    const F = S.F, set = (id, v) => { const el = document.getElementById(id); if (el) { if ('value' in el) el.value = v; else el.textContent = v; } };
+    derive();
+    if (S.formKind === 'bbm') { set('f-liters', F.liters ? RK.fmtDec(F.liters, 2) : ''); set('f-chip', F.chip); }
+    if (S.formKind === 'servis') { const odo = F.odometer || 0; set('f-next', (F.repKm ? 'Berikutnya: ' + RK.fmtInt(odo + F.repKm) + ' km' : '') + (F.repKm && F.repMonths ? ' atau ' : '') + (F.repMonths ? RK.fmtDate(RK.addMonths(F.date, F.repMonths)) : '')); }
+    if (S.formKind === 'pengingat') set('f-due-odo-h', 'Sekarang ' + RK.fmtInt(cur()) + ' km' + (F.dueOdo ? ', sisa ' + RK.fmtInt(Math.max(0, F.dueOdo - cur())) + ' km' : ''));
+  }
+  function pick(k, v) {
+    const F = S.F; F[k] = v; delete F.errors[k];
+    if (S.formKind === 'bbm' && k === 'fuel') { F.price = priceOf(v); derive(); }
+    if (S.formKind === 'pengingat' && k === 'kind') { const d = U.RKINDS[v], prev = U.RKINDS[F._prevKind || 'Ganti oli'];
+      if (!F.title || F.title === prev[0]) F.title = d[0]; F.trigger = d[1]; F.repKm = d[2] || F.repKm; F.repMonths = d[3]; F.dueOdo = cur() + (d[2] || 5000); F.dueOn = RK.addMonths(RK.today(), d[3] || 12); F.repeat = true; F._prevKind = v; }
+    render();
+  }
+  const back = () => leave(S.backTo || '#/beranda');
+  function firstError() { const el = $app.querySelector('[aria-invalid="true"]'); if (el) el.focus(); }
+
+  async function save() {
+    const F = S.F, k = S.formKind, v = veh(), E = (F.errors = {}), t = RK.today();
+    const needAmount = () => { if (!F.amount) E.amount = 'Isi jumlahnya.'; };
+    const checkDate = () => { if (!F.date) E.date = 'Isi tanggal.'; else if (F.date > t) E.date = 'Tanggal tidak boleh di masa depan.'; };
+    if (k === 'kendaraan') {
+      const name = (F.name || '').trim(), plate = (F.plate || '').trim().replace(/\s+/g, ' ').toUpperCase();
+      if (!name) E.name = 'Isi nama kendaraan.';
+      if (F.odometer == null) E.odometer = 'Isi odometer saat ini.';
+      if (plate && S.data.vehicles.some((x) => x.plate && x.plate.trim().toUpperCase() === plate)) E.plate = 'Plat nomor ini sudah dipakai kendaraan lain.';
+      if (RK.activeVehicles(S.data.vehicles).length >= 5) E.name = 'Batas 5 kendaraan aktif tercapai.';
+      if (Object.keys(E).length) { render(); return firstError(); }
+      return void (await run(async () => {
+        const nv = put('vehicles', await api.insert('vehicles', { kind: F.kind, name, plate: plate || null, odometer_start: F.odometer, tax_due_on: F.tax || null }));
+        if (F.tax) put('reminders', await api.insert('reminders', { vehicle_id: nv.id, title: 'Pajak tahunan', kind: 'Pajak', trigger: 'tanggal', due_on: F.tax, repeat_months: 12, remind_before_km: 500, remind_before_days: 14 }));
+        S.vehicleId = nv.id; store.set('rk_active', nv.id); S.childPushed = false; location.replace('#/beranda');
+      }, 'Kendaraan ditambahkan'));
+    }
+    if (k === 'pengingat') {
+      const hasKm = F.trigger !== 'tanggal', hasDate = F.trigger !== 'jarak';
+      if (!(F.title || '').trim()) E.title = 'Isi nama pengingat.';
+      if (hasKm && !F.dueOdo) E.dueOdo = 'Isi target odometer.';
+      if (hasDate && !F.dueOn) E.dueOn = 'Isi tanggal jatuh tempo.';
+      if (Object.keys(E).length) { render(); return firstError(); }
+      return void (await run(async () => {
+        put('reminders', await api.insert('reminders', { vehicle_id: v.id, title: F.title.trim(), kind: F.kind, trigger: F.trigger, due_odometer: hasKm ? F.dueOdo : null, due_on: hasDate ? F.dueOn : null,
+          repeat_km: F.repeat && hasKm && F.repKm ? F.repKm : null, repeat_months: F.repeat && hasDate && F.repMonths ? F.repMonths : null, remind_before_km: F.beforeKm || 0, remind_before_days: F.beforeDays || 0 }));
+        back();
+      }, 'Pengingat ditambahkan'));
+    }
+    checkDate(); needAmount();
+    if (k === 'bbm') {
+      if (!F.price) E.amount = 'Harga ' + F.fuel + ' belum diatur. Atur di Pengaturan.';
+      else if (!RK.litersFor(F.amount, F.price) && F.amount) E.amount = 'Jumlah terlalu kecil.';
+      const m = RK.checkOdometer(v, S.data, F.date, F.odometer, true); if (m) E.odometer = m;
+    } else if (k === 'servis') {
+      const m = RK.checkOdometer(v, S.data, F.date, F.odometer, true); if (m) E.odometer = m;
+      if (F.remind && !F.repKm && !F.repMonths) E.remind = 'Isi ulangi tiap berapa km atau bulan, atau matikan pengingat.';
+    } else { const m = RK.checkOdometer(v, S.data, F.date, F.odometer, false); if (m) E.odometer = m; }
+    if (Object.keys(E).length) { render(); return firstError(); }
+    const note = (F.note || '').trim() || null;
+    await run(async () => {
+      if (k === 'bbm') put('refuellings', await api.insert('refuellings', { vehicle_id: v.id, occurred_on: F.date, odometer: F.odometer, fuel_type: F.fuel, liters: F.liters, price_per_liter: F.price, total: F.amount, full_tank: F.full, missed_previous: F.missed, note }));
+      else if (k === 'biaya') put('expenses', await api.insert('expenses', { vehicle_id: v.id, occurred_on: F.date, kind: F.kind, amount: F.amount, odometer: F.odometer || null, note }));
+      else if (k === 'pemasukan') put('incomes', await api.insert('incomes', { vehicle_id: v.id, occurred_on: F.date, kind: F.kind, amount: F.amount, odometer: F.odometer || null, note }));
+      else if (k === 'servis') {
+        put('services', await api.insert('services', { vehicle_id: v.id, occurred_on: F.date, kind: F.kind, cost: F.amount, odometer: F.odometer, note }));
+        const rk = SVC_REM[F.kind];
+        for (const r of S.data.reminders.filter((x) => x.vehicle_id === v.id && !x.done_at && x.kind === rk)) { Object.assign(r, await api.update('reminders', r.id, { done_at: new Date().toISOString() })); }
+        if (F.remind) {
+          const km = F.repKm || null, mo = F.repMonths || null;
+          put('reminders', await api.insert('reminders', { vehicle_id: v.id, title: SVC_TITLE[F.kind], kind: rk, trigger: km && mo ? 'keduanya' : km ? 'jarak' : 'tanggal', due_odometer: km ? F.odometer + km : null,
+            due_on: mo ? RK.addMonths(F.date, mo) : null, repeat_km: km, repeat_months: mo, remind_before_km: 500, remind_before_days: 14 }));
+        }
+      }
+      back();
+    }, k === 'bbm' ? 'Isian BBM tersimpan' : k === 'servis' ? 'Servis tersimpan' : k === 'biaya' ? 'Biaya tersimpan' : 'Pemasukan tersimpan');
+  }
+
+  async function saveHarga() {
+    const changes = Object.entries(S.F.prices).filter(([n, p]) => p > 0 && p !== priceOf(n));
+    if (Object.entries(S.F.prices).some(([, p]) => !(p > 0))) return toast('Harga harus lebih dari 0.', true);
+    if (!changes.length) return toast('Tidak ada perubahan harga.');
+    await run(async () => { for (const [n, p] of changes) { const row = await api.setPrice(n, p); const i = S.data.prices.findIndex((x) => x.fuel_type === n); if (i >= 0) S.data.prices[i] = row; else S.data.prices.push(row); } S.F.prices = {}; leave('#/pengaturan'); }, 'Harga BBM diperbarui');
+  }
+
+  // ---------- sheets ----------
+  const kv = (a, b) => `<div class="kv"><span>${a}</span><span>${U.esc(b)}</span></div>`;
+  const confirmSheet = (title, text, act, args, label) => ({ type: 'confirm', title, text, act, args, label });
+  function sheetHTML() {
+    const sh = S.sheet; if (!sh) return '';
+    if (sh.type === 'switch') return U.vehSwitch(S);
+    if (sh.type === 'confirm') return U.sheet(sh.title, `<p class="muted" style="margin:0 0 8px;font-size:14px">${U.esc(sh.text)}</p><div style="display:flex;gap:10px"><button class="btn sec2" style="height:50px;font-size:15px" data-act="sheet-close">Batal</button><button class="btn danger" style="height:50px;font-size:15px" data-act="${sh.act}" ${sh.args || ''}>${sh.label}</button></div>`);
+    if (sh.type === 'tx') { const x = RK.transactions(S.data, (veh() || {}).id).find((t) => t.id === sh.id); if (!x) return '';
+      const r = x.raw; let rows = kv('Jenis', { bbm: 'Isi BBM', servis: 'Servis', biaya: 'Biaya', pemasukan: 'Pemasukan' }[x.type]) + kv('Tanggal', RK.fmtDate(x.date)) + kv('Jumlah', RK.fmtRp(Math.abs(x.amount)) + (x.amount > 0 ? ' (masuk)' : ''));
+      if (x.type === 'bbm') rows += kv('BBM', r.fuel_type) + kv('Liter', RK.fmtDec(r.liters, 2) + ' L') + kv('Harga per liter', RK.fmtRp(r.price_per_liter)) + kv('Tangki', r.full_tank ? 'Penuh' : 'Sebagian') + (r.missed_previous ? kv('Isian sebelumnya', 'Ada yang tidak tercatat') : '');
+      if (x.odometer != null) rows += kv('Odometer', RK.fmtInt(x.odometer) + ' km'); if (r.note) rows += kv('Catatan', r.note);
+      return U.sheet(x.title, rows + U.optRow('tx-del', 'trash', 'Hapus catatan ini', `data-t="${x.table}" data-id="${x.id}"`, true)); }
+    if (sh.type === 'rem') { const it = U.remList(S, veh()).find((x) => x.r.id === sh.id); if (!it) return '';
+      return U.sheet(it.r.title, kv('Status', it.st.label) + kv('Jadwal', it.st.detail) + (it.r.repeat_km ? kv('Ulangi', 'tiap ' + RK.fmtInt(it.r.repeat_km) + ' km') : '') + (it.r.repeat_months ? kv('Ulangi', 'tiap ' + it.r.repeat_months + ' bulan') : '')
+        + U.optRow('rem-done', 'done', 'Tandai selesai' + (it.r.repeat_km || it.r.repeat_months ? ' dan jadwalkan lagi' : ''), `data-id="${it.r.id}"`) + U.optRow('rem-del', 'trash', 'Hapus pengingat', `data-id="${it.r.id}"`, true)); }
+    if (sh.type === 'veh') { const v = S.data.vehicles.find((x) => x.id === sh.id); if (!v) return '';
+      return U.sheet(v.name, kv('Jenis', v.kind === 'motor' ? 'Motor' : 'Mobil') + kv('Plat nomor', v.plate || '-') + kv('Odometer', RK.fmtInt(RK.currentOdometer(v, S.data)) + ' km') + (v.tax_due_on ? kv('Pajak', RK.fmtDate(v.tax_due_on)) : '')
+        + (!v.archived && (!veh() || veh().id !== v.id) ? U.optRow('veh-pick', 'check', 'Jadikan kendaraan yang dipakai', `data-id="${v.id}"`) : '') + U.optRow('veh-arch', 'archive', v.archived ? 'Aktifkan kembali' : 'Arsipkan', `data-id="${v.id}"`) + U.optRow('veh-del-ask', 'trash', 'Hapus kendaraan', `data-id="${v.id}"`, true)); }
+    if (sh.type === 'acct') return U.sheet('Akun', kv('Email', (S.user || {}).email || '-') + kv('Sinkron langsung', S.live === 'SUBSCRIBED' ? 'Aktif' : S.live === 'off' ? 'Mati' : 'Menyambung…') + (api.mode === 'demo' ? '<p class="small muted">Mode demo: data contoh hanya tersimpan di browser ini. “Keluar” mengembalikan data contoh.</p>' : '') + U.optRow('signout', 'out', api.mode === 'demo' ? 'Reset data demo' : 'Keluar', '', true));
+    if (sh.type === 'install') {
+      const step = (n, t) => `<div class="step"><b>${n}</b><span>${t}</span></div>`;
+      const android = '<h4>Android (Chrome)</h4>' + step(1, 'Ketuk menu <b style="display:inline;width:auto;color:inherit">⋮</b> di pojok kanan atas Chrome.') + step(2, 'Pilih <b style="display:inline;width:auto;color:inherit">Instal aplikasi</b> (atau <b style="display:inline;width:auto;color:inherit">Tambahkan ke layar utama</b>).') + step(3, 'Ketuk <b style="display:inline;width:auto;color:inherit">Instal</b>.');
+      const ios = '<h4>iPhone (Safari)</h4>' + step(1, 'Buka RodaKu di <b style="display:inline;width:auto;color:inherit">Safari</b>, lalu ketuk tombol Bagikan (kotak dengan panah ke atas).') + step(2, 'Gulir dan pilih <b style="display:inline;width:auto;color:inherit">Tambah ke Layar Utama</b>.') + step(3, 'Ketuk <b style="display:inline;width:auto;color:inherit">Tambah</b>.');
+      return U.sheet('Pasang RodaKu di layar utama', isIOS() ? ios + android : android + ios);
+    }
+    if (sh.type === 'about') return U.sheet('Tentang RodaKu', `<p style="margin:0;font-size:14px;line-height:21px">RodaKu v1.0. Catat isi BBM, biaya, servis, dan pemasukan kendaraanmu, lalu pantau konsumsi dan pengingat servis.</p><p class="small muted" style="margin:6px 0 0">${api.mode === 'demo' ? 'Mode demo: data contoh disimpan di browser ini saja.' : 'Datamu tersimpan di akun Supabase milikmu dan hanya bisa dilihat olehmu.'}</p>`);
+    return '';
+  }
+
+  // ---------- render ----------
+  function view(r) {
+    if (S.recovery) return U.recovery(S);
+    if (!S.user) return U.login(S);
+    if (!S.loaded) return S.loadError ? `<div class="body" style="padding-top:60px"><div class="card empty" role="alert"><b style="color:var(--text)">Gagal memuat data</b><span>${U.esc(S.loadError)}</span><button class="btn" style="max-width:220px" data-act="reload">Coba lagi</button></div></div>` : '<div class="hero" style="min-height:200px"></div><div class="body"><div class="skel"></div><div class="skel"></div></div>';
+    const [a, b] = r;
+    if (a === 'tambah' && U.FORMS[b]) { if (!veh() && b !== 'kendaraan') return U.onboarding(S); if (S.formKind !== b) { S.formKind = b; initForm(b); } return U.FORMS[b](S); }
+    if (a === 'pengaturan' && b === 'harga') return U.harga(S);
+    if (a === 'pengingat') return U.pengingat(S);
+    if (a === 'laporan') return S.laporanTab === 'transaksi' ? U.transaksi(S) : U.laporan(S);
+    if (a === 'pengaturan') return U.pengaturan(S);
+    return U.beranda(S);
+  }
+  function render() {
+    installFlags();
+    const r = route(), key = r.join('/'), ae = document.activeElement, keep = ae && ae.id && $app.contains(ae) ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null, y = window.scrollY;
+    if (r[0] !== 'tambah') S.formKind = null;
+    else if (lastRoute && lastRoute.split('/')[0] !== 'tambah') S.backTo = '#/' + lastRoute;
+    $app.className = !S.user || S.recovery || r[0] === 'tambah' || (r[0] === 'pengaturan' && r[1] === 'harga') ? 'noTabs' : '';
+    if (key === 'pengaturan/harga' && lastRoute !== key) S.F = { errors: {}, prices: {} };
+    $app.innerHTML = view(r) + (S.menu ? U.menu() : '') + sheetHTML();
+    const changed = key !== lastRoute; lastRoute = key;
+    if (changed) { window.scrollTo(0, 0); const h = $app.querySelector('#pagetitle, h1[tabindex="-1"]'); if (h) h.focus({ preventScroll: true }); }
+    else { window.scrollTo(0, y); if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus({ preventScroll: true }); try { if (keep.s != null) el.setSelectionRange(keep.s, keep.e); } catch (x) { /* not a text input */ } } } }
+    if (S.sheet || S.menu) { const f = $app.querySelector('.sheet button, .menu button'); if (f && !keep) f.focus({ preventScroll: true }); }
+  }
+
+  // ---------- live sync (Supabase Realtime) ----------
+  let unsubLive = null, liveWasDown = false;
+  const fixActive = () => { const act = RK.activeVehicles(S.data.vehicles); if (!act.some((v) => v.id === S.vehicleId)) S.vehicleId = act[0] ? act[0].id : null; };
+  const softRender = () => { if (route()[0] !== 'tambah') render(); }; // never disturb a form that is being filled in
+  async function refresh() { try { S.data = await api.loadAll(); fixActive(); softRender(); } catch (e) { /* keep showing what we have */ } }
+  function onLive(ev) {
+    if (ev.type === 'reload') return refresh();
+    const D = S.data, { key, type, row, old } = ev;
+    if (key === 'prices') { const name = (row && row.fuel_type) || (old && old.fuel_type); D.prices = D.prices.filter((p) => p.fuel_type !== name); if (type !== 'DELETE') D.prices.push(row); }
+    else if (type === 'DELETE') {
+      const id = old && old.id; D[key] = D[key].filter((x) => x.id !== id);
+      if (key === 'vehicles') for (const t of ['refuellings', 'expenses', 'services', 'incomes', 'reminders']) D[t] = D[t].filter((x) => x.vehicle_id !== id);
+    } else put(key, row); // own inserts echo back with the same id, so they replace instead of duplicating
+    fixActive(); softRender();
+  }
+  function startLive() {
+    if (unsubLive || !api.subscribe) return;
+    unsubLive = api.subscribe(onLive, (st) => {
+      const down = st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED'; S.live = st;
+      if (st === 'SUBSCRIBED' && liveWasDown) refresh(); // catch up on anything missed while disconnected
+      if (down) liveWasDown = true; else if (st === 'SUBSCRIBED') liveWasDown = false;
+    });
+  }
+  function stopLive() { if (unsubLive) { unsubLive(); unsubLive = null; } S.live = 'off'; liveWasDown = false; }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user && S.loaded && !S.recovery) refresh(); }); // phones pause background tabs
+  function onAuthEvent(ev) {
+    if (ev === 'PASSWORD_RECOVERY') { S.recovery = true; S.login.error = ''; render(); }
+    else if (ev === 'SIGNED_OUT' && S.user) { stopLive(); S.user = null; S.data = empty(); S.loaded = false; S.vehicleId = null; location.replace('#/beranda'); render(); }
+  }
+
+  // ---------- data loading / auth ----------
+  async function load() {
+    S.loaded = false; S.loadError = ''; render();
+    try { S.data = await api.loadAll(); const act = RK.activeVehicles(S.data.vehicles); if (!act.some((v) => v.id === S.vehicleId)) S.vehicleId = act[0] ? act[0].id : null; S.loaded = true; startLive(); }
+    catch (e) {
+      S.loadError = e.message || 'Terjadi kesalahan.';
+      if (/JWT|expired|Sesi berakhir|not authenticated/i.test(S.loadError)) { S.user = null; S.login.error = 'Sesi berakhir. Silakan masuk lagi.'; } // back to the login screen
+    }
+    render();
+  }
+  async function afterLogin() { S.user = await api.session(); S.login.error = ''; location.replace('#/beranda'); await load(); }
+  async function submitRecovery() {
+    const p1 = document.getElementById('r-pass').value, p2 = document.getElementById('r-pass2').value, L = S.login; L.error = '';
+    if (p1.length < 6) { L.error = 'Kata sandi minimal 6 karakter.'; return render(); }
+    if (p1 !== p2) { L.error = 'Kedua kata sandi harus sama.'; return render(); }
+    S.busy = true; render();
+    try { await api.updatePassword(p1); S.busy = false; S.recovery = false; S.user = await api.session(); location.replace('#/beranda'); toast('Kata sandi diperbarui'); await load(); }
+    catch (e) { S.busy = false; L.error = e.message; render(); }
+  }
+  async function submitLogin() {
+    const email = document.getElementById('l-email').value.trim(), pwEl = document.getElementById('l-pass'), pw = pwEl ? pwEl.value : '', L = S.login, signup = L.mode === 'signup';
+    L.email = email; L.error = ''; L.msg = '';
+    if (!/^\S+@\S+\.\S+$/.test(email)) { L.error = 'Isi email yang valid.'; return render(); }
+    if (L.mode === 'forgot') {
+      S.busy = true; render();
+      try { await api.resetPassword(email); L.msg = 'Jika email terdaftar, tautan untuk membuat kata sandi baru sudah dikirim. Cek kotak masuk emailmu.'; }
+      catch (e) { L.error = e.message; }
+      S.busy = false; return render();
+    }
+    if (pw.length < 6) { L.error = 'Kata sandi minimal 6 karakter.'; return render(); }
+    S.busy = true; render();
+    try {
+      if (signup) { const r = await api.signUp(email, pw); if (r.needsConfirm) { L.mode = 'signin'; L.msg = 'Akun dibuat. Cek email untuk konfirmasi, lalu masuk.'; S.busy = false; return render(); } }
+      else await api.signIn(email, pw);
+      S.busy = false; await afterLogin();
+    } catch (e) { S.busy = false; L.error = e.message; render(); }
+  }
+
+  // ---------- events ----------
+  const intFields = { amount: 1, odometer: 1, repKm: 1, dueOdo: 1, beforeKm: 1, repMonths: 1, beforeDays: 1 };
+  document.addEventListener('submit', (e) => { if (e.target.id === 'loginform') { e.preventDefault(); submitLogin(); } else if (e.target.id === 'recoveryform') { e.preventDefault(); submitRecovery(); } });
+  document.addEventListener('click', async (e) => {
+    const tab = e.target.closest('a[href^="#/"]');
+    if (tab && isTab(tab.getAttribute('href')) && !e.defaultPrevented && e.button === 0 && !e.metaKey && !e.ctrlKey) { e.preventDefault(); return navTab(tab.getAttribute('href')); }
+    const el = e.target.closest('[data-act]'); if (!el) return;
+    const act = el.dataset.act, d = el.dataset;
+    if (act === 'sheet-close' && el.classList.contains('scrim') && e.target.closest('[data-stop]')) return; // click inside the sheet, not on the dark backdrop
+    switch (act) {
+      case 'go': S.menu = false; S.sheet = null; go(d.to); break;
+      case 'menu-open': S.menu = true; render(); break;
+      case 'menu-close': S.menu = false; render(); break;
+      case 'sheet-close': S.sheet = null; render(); break;
+      case 'cancel': back(); break;
+      case 'up': leave(d.to); break;
+      case 'reload': load(); break;
+      case 'login-mode': S.login.mode = d.mode; S.login.error = ''; S.login.msg = ''; render(); break;
+      case 'pick': pick(d.k, d.v); break;
+      case 'period': S.period = d.p; S.tx.limit = 40; render(); break;
+      case 'lap-tab': S.laporanTab = d.tab; render(); break;
+      case 'txfilter': S.tx.filter = d.k; S.tx.limit = 40; render(); break;
+      case 'tx-more': S.tx.limit += 40; render(); break;
+      case 'tx-open': S.sheet = { type: 'tx', id: d.id }; render(); break;
+      case 'tx-del': S.sheet = confirmSheet('Hapus catatan?', 'Catatan ini akan dihapus permanen dan tidak bisa dikembalikan.', 'tx-del-ok', `data-t="${d.t}" data-id="${d.id}"`, 'Hapus'); render(); break;
+      case 'tx-del-ok': S.sheet = null; await run(async () => { await api.remove(d.t, d.id); S.data[d.t] = S.data[d.t].filter((x) => x.id !== d.id); }, 'Catatan dihapus'); break;
+      case 'veh-switch': S.sheet = { type: 'switch' }; render(); break;
+      case 'veh-pick': S.vehicleId = d.id; store.set('rk_active', d.id); S.sheet = null; S.tx.q = ''; render(); toast('Kendaraan diganti'); break;
+      case 'veh-open': S.sheet = { type: 'veh', id: d.id }; render(); break;
+      case 'veh-arch': { const v = S.data.vehicles.find((x) => x.id === d.id); S.sheet = null; await run(async () => { Object.assign(v, await api.update('vehicles', v.id, { archived: !v.archived })); if (v.archived && S.vehicleId === v.id) { const a = RK.activeVehicles(S.data.vehicles)[0]; S.vehicleId = a ? a.id : null; } }, v.archived ? 'Kendaraan diaktifkan' : 'Kendaraan diarsipkan'); break; }
+      case 'veh-del-ask': S.sheet = confirmSheet('Hapus kendaraan?', 'Kendaraan beserta SEMUA catatan BBM, servis, biaya, pemasukan, dan pengingatnya akan dihapus permanen.', 'veh-del-ok', `data-id="${d.id}"`, 'Hapus semua'); render(); break;
+      case 'veh-del-ok': S.sheet = null; await run(async () => { await api.remove('vehicles', d.id); S.data.vehicles = S.data.vehicles.filter((x) => x.id !== d.id); for (const t of ['refuellings', 'expenses', 'services', 'incomes', 'reminders']) S.data[t] = S.data[t].filter((x) => x.vehicle_id !== d.id); if (S.vehicleId === d.id) { const a = RK.activeVehicles(S.data.vehicles)[0]; S.vehicleId = a ? a.id : null; } }, 'Kendaraan dihapus'); break;
+      case 'rem-open': S.sheet = { type: 'rem', id: d.id }; render(); break;
+      case 'rem-done': { const r = S.data.reminders.find((x) => x.id === d.id), v = veh(); S.sheet = null; await run(async () => {
+        Object.assign(r, await api.update('reminders', r.id, { done_at: new Date().toISOString() }));
+        if (r.repeat_km || r.repeat_months) { const n = RK.nextReminder(r, RK.currentOdometer(v, S.data), RK.today()); put('reminders', await api.insert('reminders', { vehicle_id: n.vehicle_id, title: n.title, kind: n.kind, trigger: n.trigger, due_odometer: n.due_odometer, due_on: n.due_on, repeat_km: n.repeat_km, repeat_months: n.repeat_months, remind_before_km: n.remind_before_km, remind_before_days: n.remind_before_days })); }
+      }, 'Pengingat selesai'); break; }
+      case 'rem-del': S.sheet = confirmSheet('Hapus pengingat?', 'Pengingat ini akan dihapus.', 'rem-del-ok', `data-id="${d.id}"`, 'Hapus'); render(); break;
+      case 'rem-del-ok': S.sheet = null; await run(async () => { await api.remove('reminders', d.id); S.data.reminders = S.data.reminders.filter((x) => x.id !== d.id); }, 'Pengingat dihapus'); break;
+      case 'install':
+        if (deferredPrompt) { const ev = deferredPrompt; deferredPrompt = null; ev.prompt(); try { const r = await ev.userChoice; if (r && r.outcome === 'accepted') toast('Memasang RodaKu…'); } catch (x) { /* dialog dismissed */ } render(); }
+        else { S.sheet = { type: 'install' }; render(); }
+        break;
+      case 'install-dismiss': S.installDismissed = true; store.set('rk_install_dismissed', '1'); render(); break;
+      case 'acct': S.sheet = { type: 'acct' }; render(); break;
+      case 'about': S.sheet = { type: 'about' }; render(); break;
+      case 'signout': S.sheet = null; stopLive(); await api.signOut(); if (api.mode === 'demo') { await load(); toast('Data demo direset'); } else { S.user = null; S.data = empty(); S.loaded = false; S.vehicleId = null; location.replace('#/beranda'); render(); } break;
+      case 'save': save(); break;
+      case 'save-harga': saveHarga(); break;
+      default: break;
+    }
+  });
+  document.addEventListener('input', (e) => {
+    const el = e.target, f = el.dataset && el.dataset.f; if (!f) return;
+    const F = S.F;
+    if (f === 'txq') { S.tx.q = el.value; S.tx.limit = 40; return render(); }
+    if (f === 'cfrom' || f === 'cto') return;
+    if (f === 'price') { const n = RK.parseNum(el.value); F.prices[el.dataset.name] = n; el.value = n ? RK.fmtInt(n) : ''; return; }
+    if (intFields[f]) {
+      const digits = el.value.replace(/\D/g, ''), n = digits ? Number(digits) : null;
+      F[f] = f === 'amount' ? n || 0 : n; delete F.errors[f];
+      el.value = n == null ? '' : (f === 'amount' ? 'Rp ' : '') + (f === 'repMonths' || f === 'beforeDays' ? String(n) : RK.fmtInt(n)); liveUpdate(); return;
+    }
+    if (f === 'date' || f === 'dueOn' || f === 'tax') { F[f === 'dueOn' ? 'dueOn' : f] = el.value; liveUpdate(); return; }
+    if (f in { note: 1, title: 1, name: 1, plate: 1 }) { F[f] = el.value; delete F.errors[f]; }
+  });
+  document.addEventListener('change', (e) => {
+    const el = e.target, f = el.dataset && el.dataset.f; if (!f) return;
+    const F = S.F;
+    if (f === 'cfrom' || f === 'cto') { if (el.value) { S.custom[f === 'cfrom' ? 'from' : 'to'] = el.value; if (S.custom.from > S.custom.to) S.custom.to = S.custom.from; render(); } return; }
+    if (f === 'date' || f === 'dueOn' || f === 'tax') { F[f] = el.value; delete F.errors[f]; derive(); render(); return; }
+    if (el.type === 'checkbox') { F[f] = el.checked; render(); return; }
+    if (f === 'vkind') { F.kind = el.value; render(); }
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (S.sheet || S.menu)) { S.sheet = null; S.menu = false; render(); } });
+  window.addEventListener('hashchange', () => { S.menu = false; S.sheet = null; if (!isChild(location.hash)) S.childPushed = false; render(); });
+
+  // ---------- boot ----------
+  (async function boot() {
+    if (!history.state) history.replaceState({ rkLevel: route()[0] === 'beranda' ? 0 : 1, rkBelowHome: false }, '', location.hash || '#/beranda'); // a blank address counts as Beranda
+    try { api = RK.makeData(cfg); }
+    catch (e) { $app.innerHTML = `<div class="body" style="padding-top:60px"><div class="card empty" role="alert"><b style="color:var(--text)">Aplikasi tidak bisa dimulai</b><span>${U.esc(e.message)}</span></div></div>`; return; }
+    if (api.onAuth) api.onAuth((ev) => setTimeout(() => onAuthEvent(ev), 0)); // defer: do not call the client from inside its own event
+    try { S.user = await api.session(); } catch (e) { S.user = null; }
+    await new Promise((r) => setTimeout(r, 0)); // let a deferred PASSWORD_RECOVERY event land before deciding what to show
+    if (S.recovery) render(); else if (S.user) await load(); else render();
+  })();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && cfg.mode !== 'demo') {
+    window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* optional: app still works without it */ }); });
+  }
+  window.RK_APP = { S, render, go, api: () => api, onLive };
+})();
+
+</script>
+</body>
+</html>
